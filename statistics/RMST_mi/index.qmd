@@ -429,7 +429,7 @@ library(quarto)
 
 gastric <- readr::read_csv(here::here("statistics", "RMST_mi", "gastric.csv"))
 
-taus <- seq(500, 1700, by = 200)
+taus <- seq(200, 1700, by = 100)
 
 fit <- survfit(
   Surv(time, status) ~ radiation,
@@ -506,8 +506,8 @@ intervals = km.slice(0, -1).map((d, i) => ({
 ```
 
 ```{ojs}
-viewof tau = Inputs.range([500, 1700], {
-  step: 200,
+viewof tau = Inputs.range([200, 1700], {
+  step: 100,
   value: 1100,
   label: "τ（日）"
 })
@@ -588,7 +588,7 @@ diffPlot = Plot.plot({
   marginLeft: 75,
   marginBottom: 50,
   x: {
-    domain: [500, 2000],
+    domain: [200, 2000],
     ticks: stats.map(d => d.tau),
     label: "τ（日）"
   },
@@ -720,17 +720,73 @@ html`
 
 ## 観察研究での使い道
 
-- 回帰式を用いて、交絡因子を調整することも出来る
-  - Stroke. 2018;49:607-613.
-- Propensity score match後に単変量でも可能
-  - Open Heart. 2020;7:e001163.
-- 近年、Risk model作成も行われている
-  - Circ Cardiovasc Qual Outcomes. 2020;13:e005918.
+::: {.panel-tabset}
+
+### Multivariable RMST time model
+
+- Copenhagen Male Study
+- Cardiorespiratory fitnessでの $VO_2$ の予後との関連を評価
+- Pseudo-observationを用いたRMSTを従属変数にして、回帰式を用いて、交絡因子を調整することも出来る
+
+[@Clausen2018-bg]
+
+### 傾向スコアマッチング
+
+- The South London Stroke Register (SLSR)に登録された脳梗塞患者
+- tPA治療の効果を観察研究で評価
+- 1:2 Propensity score matching後に10年のRMSTの差は0.88年(95% CI, 0.18–1.59; P=0.015)
+- 比例ハザード性が最初に崩れたためRMSTを利用
+
+[@Muruet2018-fx]
+
+
+### リスクモデル
+
+- Pseudo-observationを用いたRMSTをアウトカムにした多変量モデルを作成
+- 10年での
+
+[@Staerk2020-yl]
+
+:::
+
+## ちなみに
+
+```{r}
+library(survRM2)
+library(survRM2adapt)
+library(survival)
+library(tidyverse)
+library(parameters)
+
+pbc_rmst <- survRM2::rmst2.sample.data(t.unit = "month")
+
+pseudo_val <- survival::pseudo(
+    fit = survfit(Surv(time, status) ~ 1, data = pbc_rmst), 
+    times = 60, 
+    type = "RMST"
+    )
+
+pseudo_pbc_rmst <- dplyr::mutate(pbc_rmst, 
+  time_pseudo = pseudo_val
+)
+
+survfit(Surv(time, status) ~ 1, data = pseudo_pbc_rmst) |> 
+  plot()
+
+lm_fit <- lm(time_pseudo ~ arm + age + factor(edema) + bili + albumin + protime, data = pseudo_pbc_rmst)
+
+lmtest::coeftest(lm_fit, vcov. = sandwich::vcovHC(lm_fit, type = "HC0"), df = Inf) |> 
+  parameters::model_parameters()
+
+```
 
 ## AIMの締めの言葉
 
-- RCTにおいて、ルーチンでRMSTの差を使う事を推奨する
+> We recommend 
+> routine use of the RMST difference in future RCTs with 
+> time-to-event outcomes to complement other mea- 
+> sures of treatment effect.
 
-![](images/slide26_image01.png){fig-alt="AIMの締めの言葉" width="70%"}
+- RCTにおいて、ルーチンでRMSTの差を使う事を推奨する
 
 ## ご静聴ありがとうございました
