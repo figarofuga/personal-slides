@@ -742,8 +742,10 @@ html`
 
 ### リスクモデル
 
-- Pseudo-observationを用いたRMSTをアウトカムにした多変量モデルを作成
-- 10年での
+- Framingham Heart studyの参加者でのAFの発症の時間をRMSTでモデリング
+- Pseudo-observationを用いたRMST(τ = 10年)をアウトカムにした多変量モデルを作成
+  - 死亡はCensorとしている
+- RMSTをRisk modelに用いることが出来る事を示した研究
 
 [@Staerk2020-yl]
 
@@ -767,16 +769,24 @@ pseudo_val <- survival::pseudo(
     )
 
 pseudo_pbc_rmst <- dplyr::mutate(pbc_rmst, 
-  time_pseudo = pseudo_val
+  time_pseudo = pseudo_val, 
+  edema_fct = factor(edema)
 )
 
 survfit(Surv(time, status) ~ 1, data = pseudo_pbc_rmst) |> 
   plot()
 
-lm_fit <- lm(time_pseudo ~ arm + age + factor(edema) + bili + albumin + protime, data = pseudo_pbc_rmst)
+lm_fit <- lm(time_pseudo ~ arm + age + edema_fct + bili + albumin + protime, data = pseudo_pbc_rmst)
 
 lmtest::coeftest(lm_fit, vcov. = sandwich::vcovHC(lm_fit, type = "HC0"), df = Inf) |> 
   parameters::model_parameters()
+
+survRM2::rmst2(
+  time=pseudo_pbc_rmst$time, 
+  status=pseudo_pbc_rmst$status, 
+  arm=pseudo_pbc_rmst$arm, 
+  tau=120, 
+  covariates=base::subset(pseudo_pbc_rmst, select = c("age", "edema", "bili", "albumin", "protime")))
 
 ```
 
