@@ -410,10 +410,17 @@ library(readr)
 library(here)
 library(survival)
 library(survRM2)
+library(ggsurvfit)
 
 gastric <- readr::read_csv(here::here("statistics", "RMST_mi", "gastric.csv"))
 
-survfit(Surv(time, status) ~ radiation, data = gastric) |> plot()
+ggsurvfit::survfit2(Surv(time, status) ~ radiation, data = gastric) |> 
+  ggsurvfit::ggsurvfit() + 
+  ggsurvfit::add_risktable(
+    risktable_stats = c("n.risk"), 
+    risktable_group = "risktable_stats") + 
+  ggsurvfit::scale_ggsurvfit() + 
+  ggsurvfit::add_risktable_strata_symbol(symbol = "\U25CF", size = 10)
 
 logrank <- survdiff(Surv(time, status) ~ radiation, data = gastric)
 cox_fit <- coxph(Surv(time, status) ~ radiation, data = gastric)
@@ -759,6 +766,7 @@ library(survRM2adapt)
 library(survival)
 library(tidyverse)
 library(parameters)
+library(ggsurvfit)
 
 pbc_rmst <- survRM2::rmst2.sample.data(t.unit = "month")
 
@@ -773,8 +781,6 @@ pseudo_pbc_rmst <- dplyr::mutate(pbc_rmst,
   edema_fct = factor(edema)
 )
 
-survfit(Surv(time, status) ~ 1, data = pseudo_pbc_rmst) |> 
-  plot()
 
 lm_fit <- lm(time_pseudo ~ arm + age + edema_fct + bili + albumin + protime, data = pseudo_pbc_rmst)
 
