@@ -47,5 +47,15 @@
     "r.lsp.diagnostics": false,
     "r.bracketedPaste": true,
     "positron.r.diagnostics.enable": false,
-    "quarto.symbols.showCodeCellsInOutline": false
+    "quarto.symbols.showCodeCellsInOutline": false, 
+    "[quarto]": {
+        "editor.quickSuggestions": {
+            "other": "on",
+            "comments": "on",
+            "strings": "on"
+        },
+        "editor.suggestOnTriggerCharacters": true,
+        "editor.quickSuggestionsDelay": 100,
+        "editor.snippetSuggestions": "inline"
+    }
 }

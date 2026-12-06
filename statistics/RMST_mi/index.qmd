@@ -758,21 +758,48 @@ html`
 
 :::
 
-## ちなみに
+## 実践するなら
+
+::: {.panel-tabset}
+
+### `survRM2`の組み込みの方法
 
 ```{r}
 library(survRM2)
-library(survRM2adapt)
+library(survival)
+
+pbc_rmst <- survRM2::rmst2.sample.data(t.unit = "month")
+
+rmst_res <- survRM2::rmst2(
+  time = pbc_rmst$time, 
+  status = pbc_rmst$status, 
+  arm = pbc_rmst$arm, 
+  tau = 120, 
+  covariates = base::subset(pbc_rmst, select = c("age", "edema", "bili", "albumin", "protime")))
+
+
+print(rmst_res)
+
+```
+
+- ANCOVA typeの補正
+- τより前に打ち切りするかどうかについて、共変量でIPCWもしている
+
+
+### Pseudo observationを使う方法
+
+```{r}
+library(survRM2)
 library(survival)
 library(tidyverse)
 library(parameters)
-library(ggsurvfit)
+
 
 pbc_rmst <- survRM2::rmst2.sample.data(t.unit = "month")
 
 pseudo_val <- survival::pseudo(
     fit = survfit(Surv(time, status) ~ 1, data = pbc_rmst), 
-    times = 60, 
+    times = 120, 
     type = "RMST"
     )
 
@@ -787,14 +814,16 @@ lm_fit <- lm(time_pseudo ~ arm + age + edema_fct + bili + albumin + protime, dat
 lmtest::coeftest(lm_fit, vcov. = sandwich::vcovHC(lm_fit, type = "HC0"), df = Inf) |> 
   parameters::model_parameters()
 
-survRM2::rmst2(
-  time=pseudo_pbc_rmst$time, 
-  status=pseudo_pbc_rmst$status, 
-  arm=pseudo_pbc_rmst$arm, 
-  tau=120, 
-  covariates=base::subset(pseudo_pbc_rmst, select = c("age", "edema", "bili", "albumin", "protime")))
-
 ```
+
+1. tauまでのRMSTを計算($RMSTtotal$)
+2. 1人ずつ抜いた状態でのRMSTを計算($RMST_sub$)
+3. 1 - 2をしたものを各人のPseudo valueとする(単位は時間)
+4. 3を連続値として多変量回帰
+5. 95%信頼区間の計算はRobust SEを利用する
+
+:::
+
 
 ## AIMの締めの言葉
 
@@ -804,5 +833,11 @@ survRM2::rmst2(
 > sures of treatment effect.
 
 - RCTにおいて、ルーチンでRMSTの差を使う事を推奨する
+
+## Rにおいて
+
+- `survRM2`はRMSTを開発したUnoのpackageなのでデファクトスタンダードとして良い
+- RMSTでのPseudo observationは組み込みの`survival`packageの`pseudo`関数など
+
 
 ## ご静聴ありがとうございました
