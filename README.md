@@ -95,8 +95,8 @@ pixi run --as-is check
 
 ```bash
 pixi run --as-is preview
-pixi run --as-is render
-pixi run --as-is quarto render statistics/visualization/index.qmd --no-clean
+pixi run --as-is quarto render --no-clean
+pixi run --as-is quarto render statistics/visualization/index.qmd --use-freezer --no-clean
 pixi run --as-is R
 pixi shell --as-is
 ```
@@ -341,7 +341,9 @@ git commit -m "Update analysis environment"
 記事を変更した場合はサイトを生成し、`docs/`を含めて保存・送信します。
 
 ```bash
-pixi run --as-is render
+pixi run --as-is quarto render --no-clean
+pixi run --as-is quarto render statistics/visualization/index.qmd --use-freezer --no-clean
+
 git add .
 git commit -m "update RMST slides"
 git push

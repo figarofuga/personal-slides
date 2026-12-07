@@ -75,14 +75,6 @@ library(Hmisc)
 
 ```
 
-## 今日の内容
-
-- 復習：生存解析
-- Cox hazardの限界
-- RMSTとは？
-- RMSTは何がいいの？限界は？
-- RMSTの使い方
-- 観察研究での使い道
 
 # 速習：生存解析
 
@@ -349,14 +341,6 @@ $$\{\tau - \mu_\tau(1)\} / \{\tau - \mu_\tau(0)\}$$
 
 ![](images/aim_rmst_image.png){fig-alt="HRとRMSTの関係"}
 
-## 今日の内容
-
-- 復習：生存解析
-- Cox hazardの限界
-- RMSTとは？
-- RMSTは何がいいの？限界は？
-- RMSTの使い方
-- 観察研究での使い道
 
 ## RMSTは何がいいの？限界は？
 
@@ -422,10 +406,9 @@ ggsurvfit::survfit2(Surv(time, status) ~ radiation, data = gastric) |>
   ggsurvfit::scale_ggsurvfit() + 
   ggsurvfit::add_risktable_strata_symbol(symbol = "\U25CF", size = 10)
 
-logrank <- survdiff(Surv(time, status) ~ radiation, data = gastric)
-cox_fit <- coxph(Surv(time, status) ~ radiation, data = gastric)
-
 ```
+
+<!-- Todo: 説明を記載 -->
 
 ## τ決定の重要性
 
@@ -441,6 +424,18 @@ taus <- seq(200, 1700, by = 100)
 fit <- survfit(
   Surv(time, status) ~ radiation,
   data = gastric
+)
+
+# τで打ち切らず、全追跡期間で2群を比較する
+logrank <- survdiff(Surv(time, status) ~ radiation, data = gastric)
+cox_fit <- coxph(Surv(time, status) ~ radiation, data = gastric)
+cox_ci <- summary(cox_fit, conf.int = 0.95)$conf.int["radiation", ]
+
+km_comparison <- data.frame(
+  logrank_p = logrank$pvalue,
+  hr = unname(cox_ci["exp(coef)"]),
+  hr_lower = unname(cox_ci["lower .95"]),
+  hr_upper = unname(cox_ci["upper .95"])
 )
 
 # KM推定値を右連続の階段関数にする
@@ -484,6 +479,7 @@ rmst_data <- lapply(taus, function(tau) {
 # 画像ではなく数値データだけを渡す
 ojs_define(
   km_data = km_data,
+  km_comparison = km_comparison,
   rmst_data = rmst_data
 )
 ```
@@ -502,6 +498,14 @@ negative = "#D55E00"
 fmt = (x, digits = 2) => Number(x).toFixed(digits)
 
 fmtP = p => p < 0.001 ? "< 0.001" : p.toFixed(3)
+
+kmAnnotation = {
+  const [d] = transpose(km_comparison);
+  return [
+    { y: 0.95, label: `Log-rank p値: ${fmtP(d.logrank_p)}` },
+    { y: 0.87, label: `Cox PH HR: ${fmt(d.hr)} (95% CI ${fmt(d.hr_lower)}–${fmt(d.hr_upper)})` }
+  ];
+}
 
 // KM曲線の各水平区間
 intervals = km.slice(0, -1).map((d, i) => ({
@@ -585,6 +589,14 @@ kmPlot = Plot.plot({
     Plot.ruleX([tau], {
       stroke: "#555",
       strokeDasharray: "4,4"
+    }),
+
+    Plot.text(kmAnnotation, {
+      x: 1960,
+      y: "y",
+      text: "label",
+      textAnchor: "end",
+      fontSize: 17
     })
   ]
 })
@@ -765,6 +777,8 @@ html`
 ### `survRM2`の組み込みの方法
 
 ```{r}
+#| echo: true
+
 library(survRM2)
 library(survival)
 
@@ -777,23 +791,23 @@ rmst_res <- survRM2::rmst2(
   tau = 120, 
   covariates = base::subset(pbc_rmst, select = c("age", "edema", "bili", "albumin", "protime")))
 
-
 print(rmst_res)
-
 ```
 
 - ANCOVA typeの補正
 - τより前に打ち切りするかどうかについて、共変量でIPCWもしている
 
+<!-- Todo: 元論文を読んでみる -->
 
 ### Pseudo observationを使う方法
 
 ```{r}
+#| echo: true
+
 library(survRM2)
 library(survival)
 library(tidyverse)
 library(parameters)
-
 
 pbc_rmst <- survRM2::rmst2.sample.data(t.unit = "month")
 
@@ -808,16 +822,14 @@ pseudo_pbc_rmst <- dplyr::mutate(pbc_rmst,
   edema_fct = factor(edema)
 )
 
-
 lm_fit <- lm(time_pseudo ~ arm + age + edema_fct + bili + albumin + protime, data = pseudo_pbc_rmst)
 
 lmtest::coeftest(lm_fit, vcov. = sandwich::vcovHC(lm_fit, type = "HC0"), df = Inf) |> 
   parameters::model_parameters()
-
 ```
 
 1. tauまでのRMSTを計算($RMSTtotal$)
-2. 1人ずつ抜いた状態でのRMSTを計算($RMST_sub$)
+2. 1人ずつ抜いた状態でのRMSTを計算($RMSTsub$)
 3. 1 - 2をしたものを各人のPseudo valueとする(単位は時間)
 4. 3を連続値として多変量回帰
 5. 95%信頼区間の計算はRobust SEを利用する
@@ -841,3 +853,10 @@ lmtest::coeftest(lm_fit, vcov. = sandwich::vcovHC(lm_fit, type = "HC0"), df = In
 
 
 ## ご静聴ありがとうございました
+
+## References
+
+::: {#refs}
+:::
+
+<!-- Todo: #1を作ってTOCを作る -->
