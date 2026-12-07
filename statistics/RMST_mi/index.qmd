@@ -408,7 +408,9 @@ ggsurvfit::survfit2(Surv(time, status) ~ radiation, data = gastric) |>
 
 ```
 
-<!-- Todo: 説明を記載 -->
+- 胃がんに対して化学療法 vs. 化学療法 + 放射線治療をしたRCT
+- 有名なnon proportional hazardの例
+[@GastrointestinalTumorStudyGroup1982]
 
 ## τ決定の重要性
 

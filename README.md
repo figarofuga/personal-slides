@@ -340,9 +340,12 @@ git commit -m "Update analysis environment"
 
 記事を変更した場合はサイトを生成し、`docs/`を含めて保存・送信します。
 
+`Ctrl+Shift+B`を押すとrender出来ます。
+
 ```bash
-pixi run --as-is quarto render --no-clean
-pixi run --as-is quarto render statistics/visualization/index.qmd --use-freezer --no-clean
+pixi run --as-is render-site
+pixi run --as-is quarto render statistics/RMST_mi/index.qmd --use-freezer --no-clean
+pixi run --as-is preview --port 4200
 
 git add .
 git commit -m "update RMST slides"

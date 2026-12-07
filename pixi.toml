@@ -7,6 +7,7 @@ requires-pixi = ">=0.81.0,<0.85.0"
 [tasks]
 preview = "quarto preview"
 render = "bash scripts/render-site.sh"
+render-site = "quarto render --no-clean"
 restore = "Rscript scripts/restore-renv.R"
 check = "Rscript scripts/check-environment.R"
 
