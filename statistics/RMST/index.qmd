@@ -59,13 +59,6 @@ bibliography: references.bib
 </style>
 ```
 
-## RMSTに関してあるいは、Cox回帰の限界
-
-2020/4 ＠Keio University\
-新美 望
-
-## ある日のこと
-
 ```{r}
 library(survival)
 library(survRM2)
@@ -115,7 +108,6 @@ survfit2(Surv(time, status) ~ surg, data = colon) |>
 :::
 :::::
 
-# Cox回帰について
 
 ## Cox回帰について
 
@@ -127,7 +119,9 @@ survfit2(Surv(time, status) ~ surg, data = colon) |>
 
 $h(t) = h_0exp\{b_1x_1 + b_2x_2 + ...b_px_p\}$
 
-## Cox Modelの限界
+# Cox回帰の限界
+
+## Cox回帰の限界
 
 - 共変量が時間に関わらずに同じように影響するという仮定が必要
 - 他にも、[**比例ハザード性**]{style="color: red;font-size: 1.2em;"}がないといけない
@@ -231,6 +225,9 @@ good_hazard_fig + right_arrow + good_hazard_cloglog_fig +
   - Hazard ratioの数値の解釈が難しい
   - 比例ハザード性が保たれない時に回帰が行えない
 - どうやって解決すればいい？
+- こういう時に[**RMST！！**]{style="color: red;font-size: 1.2em;"}
+
+# RMSTの基礎
 
 ## RMSTとは
 
@@ -386,6 +383,7 @@ $$\{\tau - \mu_\tau(1)\} / \{\tau - \mu_\tau(0)\}$$
 | RMST             | ある特定の期間           | ある期間における平均イベントフリーの延長効果 | 直観的<br>非劣勢試験でも狭いCIで計算できる | 決めた期間より先について解釈できない<br>KM曲線の形の差を捉えられない | 研究と臨床：治療のインパクトの説明                 |
 +------------------+--------------------------+----------------------------------------------+--------------------------------------------+----------------------------------------------------------------------+----------------------------------------------------+
 
+# 実践 RMST
 
 ## 胃がんデータの生存曲線
 
@@ -738,6 +736,7 @@ html`
 - 5年restricted mean event-free timeの差は、invasive strategy群で9.5日長い
 - 95% CIは -17.8から36.9日
 
+# 実際の論文でのRMSTの使い方
 
 ## 観察研究での使い道
 
@@ -796,10 +795,9 @@ rmst_res <- survRM2::rmst2(
 print(rmst_res)
 ```
 
-- ANCOVA typeの補正
-- τより前に打ち切りするかどうかについて、共変量でIPCWもしている
+- ANCOVA typeの補正法
+- τより前に打ち切りになるかをIPCWを用いている
 
-<!-- Todo: 元論文を読んでみる -->
 
 ### Pseudo observationを使う方法
 
@@ -860,5 +858,3 @@ lmtest::coeftest(lm_fit, vcov. = sandwich::vcovHC(lm_fit, type = "HC0"), df = In
 
 ::: {#refs}
 :::
-
-<!-- Todo: #1を作ってTOCを作る -->
