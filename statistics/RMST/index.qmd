@@ -396,7 +396,7 @@ library(survival)
 library(survRM2)
 library(ggsurvfit)
 
-gastric <- readr::read_csv(here::here("statistics", "RMST_mi", "gastric.csv"))
+gastric <- readr::read_csv(here::here("statistics", "RMST", "gastric.csv"))
 
 ggsurvfit::survfit2(Surv(time, status) ~ radiation, data = gastric) |> 
   ggsurvfit::ggsurvfit() + 
