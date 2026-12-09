@@ -246,7 +246,10 @@ Nozomi Niimi <a href="https://orcid.org/0000-0002-6909-0740" class="quarto-title
 <h2 id="toc-title">Table of contents</h2>
 <ul>
 <li><a href="#/速習生存解析" id="/toc-速習生存解析">速習：生存解析</a></li>
-<li><a href="#/cox回帰について" id="/toc-cox回帰について">Cox回帰について</a></li>
+<li><a href="#/cox回帰の限界" id="/toc-cox回帰の限界">Cox回帰の限界</a></li>
+<li><a href="#/rmstの基礎" id="/toc-rmstの基礎">RMSTの基礎</a></li>
+<li><a href="#/実践-rmst" id="/toc-実践-rmst">実践 RMST</a></li>
+<li><a href="#/実際の論文でのrmstの使い方" id="/toc-実際の論文でのrmstの使い方">実際の論文でのRMSTの使い方</a></li>
 </ul>
 </nav>
 </section>
@@ -273,14 +276,6 @@ Nozomi Niimi <a href="https://orcid.org/0000-0002-6909-0740" class="quarto-title
   font-size: 0.48em;
 }
 </style>
-</section>
-<section id="rmstに関してあるいはcox回帰の限界" class="slide level2">
-<h2>RMSTに関してあるいは、Cox回帰の限界</h2>
-<p>2020/4 ＠Keio University<br>
-新美 望</p>
-</section>
-<section id="ある日のこと" class="slide level2">
-<h2>ある日のこと</h2>
 </section>
 <section>
 <section id="速習生存解析" class="title-slide slide level1 center">
@@ -324,13 +319,8 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 </div>
 </div>
 </div></div>
-</section></section>
-<section>
-<section id="cox回帰について" class="title-slide slide level1 center">
-<h1>Cox回帰について</h1>
-
 </section>
-<section id="cox回帰について-1" class="slide level2">
+<section id="cox回帰について" class="slide level2">
 <h2>Cox回帰について</h2>
 
 <img data-src="images/hazard_ratio.drawio.svg" class="r-stretch"><ul>
@@ -339,9 +329,14 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 <li>各々の共変量(下の式だとx1, x2…)の有無で瞬間の死亡率（hazard比）が変化する(parametric)</li>
 </ul>
 <p><span class="math inline">\(h(t) = h_0exp\{b_1x_1 + b_2x_2 + ...b_px_p\}\)</span></p>
+</section></section>
+<section>
+<section id="cox回帰の限界" class="title-slide slide level1 center">
+<h1>Cox回帰の限界</h1>
+
 </section>
-<section id="cox-modelの限界" class="slide level2">
-<h2>Cox Modelの限界</h2>
+<section id="cox回帰の限界-1" class="slide level2">
+<h2>Cox回帰の限界</h2>
 <ul>
 <li>共変量が時間に関わらずに同じように影響するという仮定が必要</li>
 <li>他にも、<span style="color: red;font-size: 1.2em;"><strong>比例ハザード性</strong></span>がないといけない
@@ -388,7 +383,13 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 <li>比例ハザード性が保たれない時に回帰が行えない</li>
 </ul></li>
 <li>どうやって解決すればいい？</li>
+<li>こういう時に<span style="color: red;font-size: 1.2em;"><strong>RMST！！</strong></span></li>
 </ul>
+</section></section>
+<section>
+<section id="rmstの基礎" class="title-slide slide level1 center">
+<h1>RMSTの基礎</h1>
+
 </section>
 <section id="rmstとは" class="slide level2">
 <h2>RMSTとは</h2>
@@ -557,6 +558,11 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 </tr>
 </tbody>
 </table>
+</section></section>
+<section>
+<section id="実践-rmst" class="title-slide slide level1 center">
+<h1>実践 RMST</h1>
+
 </section>
 <section id="胃がんデータの生存曲線" class="slide level2">
 <h2>胃がんデータの生存曲線</h2>
@@ -569,33 +575,33 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 <section id="τ決定の重要性" class="slide level2">
 <h2>τ決定の重要性</h2>
 <div class="cell hidden">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb2" data-startfrom="492" data-source-offset="-1"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 491;"><span id="cb2-492"><a></a>km <span class="op">=</span> <span class="fu">transpose</span>(km_data)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb2" data-startfrom="490" data-source-offset="-1"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 489;"><span id="cb2-490"><a></a>km <span class="op">=</span> <span class="fu">transpose</span>(km_data)</span>
+<span id="cb2-491"><a></a></span>
+<span id="cb2-492"><a></a>stats <span class="op">=</span> <span class="fu">transpose</span>(rmst_data)</span>
 <span id="cb2-493"><a></a></span>
-<span id="cb2-494"><a></a>stats <span class="op">=</span> <span class="fu">transpose</span>(rmst_data)</span>
+<span id="cb2-494"><a></a>positive <span class="op">=</span> <span class="st">"#0072B2"</span></span>
 <span id="cb2-495"><a></a></span>
-<span id="cb2-496"><a></a>positive <span class="op">=</span> <span class="st">"#0072B2"</span></span>
+<span id="cb2-496"><a></a>negative <span class="op">=</span> <span class="st">"#D55E00"</span></span>
 <span id="cb2-497"><a></a></span>
-<span id="cb2-498"><a></a>negative <span class="op">=</span> <span class="st">"#D55E00"</span></span>
+<span id="cb2-498"><a></a>fmt <span class="op">=</span> (x<span class="op">,</span> digits <span class="op">=</span> <span class="dv">2</span>) <span class="kw">=&gt;</span> <span class="bu">Number</span>(x)<span class="op">.</span><span class="fu">toFixed</span>(digits)</span>
 <span id="cb2-499"><a></a></span>
-<span id="cb2-500"><a></a>fmt <span class="op">=</span> (x<span class="op">,</span> digits <span class="op">=</span> <span class="dv">2</span>) <span class="kw">=&gt;</span> <span class="bu">Number</span>(x)<span class="op">.</span><span class="fu">toFixed</span>(digits)</span>
+<span id="cb2-500"><a></a>fmtP <span class="op">=</span> p <span class="kw">=&gt;</span> p <span class="op">&lt;</span> <span class="fl">0.001</span> <span class="op">?</span> <span class="st">"&lt; 0.001"</span> <span class="op">:</span> p<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">3</span>)</span>
 <span id="cb2-501"><a></a></span>
-<span id="cb2-502"><a></a>fmtP <span class="op">=</span> p <span class="kw">=&gt;</span> p <span class="op">&lt;</span> <span class="fl">0.001</span> <span class="op">?</span> <span class="st">"&lt; 0.001"</span> <span class="op">:</span> p<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">3</span>)</span>
-<span id="cb2-503"><a></a></span>
-<span id="cb2-504"><a></a>kmAnnotation <span class="op">=</span> {</span>
-<span id="cb2-505"><a></a>  <span class="kw">const</span> [d] <span class="op">=</span> <span class="fu">transpose</span>(km_comparison)<span class="op">;</span></span>
-<span id="cb2-506"><a></a>  <span class="cf">return</span> [</span>
-<span id="cb2-507"><a></a>    { <span class="dt">y</span><span class="op">:</span> <span class="fl">0.95</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="vs">`Log-rank p値: </span><span class="sc">${</span><span class="fu">fmtP</span>(d<span class="op">.</span><span class="at">logrank_p</span>)<span class="sc">}</span><span class="vs">`</span> }<span class="op">,</span></span>
-<span id="cb2-508"><a></a>    { <span class="dt">y</span><span class="op">:</span> <span class="fl">0.87</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="vs">`Cox PH HR: </span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr</span>)<span class="sc">}</span><span class="vs"> (95% CI </span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr_lower</span>)<span class="sc">}</span><span class="vs">–</span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr_upper</span>)<span class="sc">}</span><span class="vs">)`</span> }</span>
-<span id="cb2-509"><a></a>  ]<span class="op">;</span></span>
-<span id="cb2-510"><a></a>}</span>
-<span id="cb2-511"><a></a></span>
-<span id="cb2-512"><a></a><span class="co">// KM曲線の各水平区間</span></span>
-<span id="cb2-513"><a></a>intervals <span class="op">=</span> km<span class="op">.</span><span class="fu">slice</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">-</span><span class="dv">1</span>)<span class="op">.</span><span class="fu">map</span>((d<span class="op">,</span> i) <span class="kw">=&gt;</span> ({</span>
-<span id="cb2-514"><a></a>  <span class="dt">start</span><span class="op">:</span> d<span class="op">.</span><span class="at">time</span><span class="op">,</span></span>
-<span id="cb2-515"><a></a>  <span class="dt">end</span><span class="op">:</span> km[i <span class="op">+</span> <span class="dv">1</span>]<span class="op">.</span><span class="at">time</span><span class="op">,</span></span>
-<span id="cb2-516"><a></a>  <span class="dt">s0</span><span class="op">:</span> d<span class="op">.</span><span class="at">s0</span><span class="op">,</span></span>
-<span id="cb2-517"><a></a>  <span class="dt">s1</span><span class="op">:</span> d<span class="op">.</span><span class="at">s1</span></span>
-<span id="cb2-518"><a></a>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-502"><a></a>kmAnnotation <span class="op">=</span> {</span>
+<span id="cb2-503"><a></a>  <span class="kw">const</span> [d] <span class="op">=</span> <span class="fu">transpose</span>(km_comparison)<span class="op">;</span></span>
+<span id="cb2-504"><a></a>  <span class="cf">return</span> [</span>
+<span id="cb2-505"><a></a>    { <span class="dt">y</span><span class="op">:</span> <span class="fl">0.95</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="vs">`Log-rank p値: </span><span class="sc">${</span><span class="fu">fmtP</span>(d<span class="op">.</span><span class="at">logrank_p</span>)<span class="sc">}</span><span class="vs">`</span> }<span class="op">,</span></span>
+<span id="cb2-506"><a></a>    { <span class="dt">y</span><span class="op">:</span> <span class="fl">0.87</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="vs">`Cox PH HR: </span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr</span>)<span class="sc">}</span><span class="vs"> (95% CI </span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr_lower</span>)<span class="sc">}</span><span class="vs">–</span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr_upper</span>)<span class="sc">}</span><span class="vs">)`</span> }</span>
+<span id="cb2-507"><a></a>  ]<span class="op">;</span></span>
+<span id="cb2-508"><a></a>}</span>
+<span id="cb2-509"><a></a></span>
+<span id="cb2-510"><a></a><span class="co">// KM曲線の各水平区間</span></span>
+<span id="cb2-511"><a></a>intervals <span class="op">=</span> km<span class="op">.</span><span class="fu">slice</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">-</span><span class="dv">1</span>)<span class="op">.</span><span class="fu">map</span>((d<span class="op">,</span> i) <span class="kw">=&gt;</span> ({</span>
+<span id="cb2-512"><a></a>  <span class="dt">start</span><span class="op">:</span> d<span class="op">.</span><span class="at">time</span><span class="op">,</span></span>
+<span id="cb2-513"><a></a>  <span class="dt">end</span><span class="op">:</span> km[i <span class="op">+</span> <span class="dv">1</span>]<span class="op">.</span><span class="at">time</span><span class="op">,</span></span>
+<span id="cb2-514"><a></a>  <span class="dt">s0</span><span class="op">:</span> d<span class="op">.</span><span class="at">s0</span><span class="op">,</span></span>
+<span id="cb2-515"><a></a>  <span class="dt">s1</span><span class="op">:</span> d<span class="op">.</span><span class="at">s1</span></span>
+<span id="cb2-516"><a></a>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display hidden">
 <div>
 <div id="ojs-cell-1-1" data-nodetype="declaration">
@@ -654,11 +660,11 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb3" data-startfrom="521" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 520;"><span id="cb3-521"><a></a>viewof tau <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">200</span><span class="op">,</span> <span class="dv">1700</span>]<span class="op">,</span> {</span>
-<span id="cb3-522"><a></a>  <span class="dt">step</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span></span>
-<span id="cb3-523"><a></a>  <span class="dt">value</span><span class="op">:</span> <span class="dv">1100</span><span class="op">,</span></span>
-<span id="cb3-524"><a></a>  <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
-<span id="cb3-525"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb3" data-startfrom="519" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 518;"><span id="cb3-519"><a></a>viewof tau <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">200</span><span class="op">,</span> <span class="dv">1700</span>]<span class="op">,</span> {</span>
+<span id="cb3-520"><a></a>  <span class="dt">step</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span></span>
+<span id="cb3-521"><a></a>  <span class="dt">value</span><span class="op">:</span> <span class="dv">1100</span><span class="op">,</span></span>
+<span id="cb3-522"><a></a>  <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
+<span id="cb3-523"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-2" data-nodetype="declaration">
 
@@ -666,145 +672,145 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 </div>
 </div>
 <div class="cell hidden">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb4" data-startfrom="532" data-source-offset="-1"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 531;"><span id="cb4-532"><a></a>current <span class="op">=</span> stats<span class="op">.</span><span class="fu">find</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span> <span class="op">===</span> tau)</span>
-<span id="cb4-533"><a></a></span>
-<span id="cb4-534"><a></a><span class="co">// τをまたぐ最後の区間はτで切る</span></span>
-<span id="cb4-535"><a></a>area <span class="op">=</span> intervals</span>
-<span id="cb4-536"><a></a>  <span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">start</span> <span class="op">&lt;</span> tau)</span>
-<span id="cb4-537"><a></a>  <span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({</span>
-<span id="cb4-538"><a></a>    <span class="op">...</span>d<span class="op">,</span></span>
-<span id="cb4-539"><a></a>    <span class="dt">end</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(d<span class="op">.</span><span class="at">end</span><span class="op">,</span> tau)</span>
-<span id="cb4-540"><a></a>  }))</span>
-<span id="cb4-541"><a></a></span>
-<span id="cb4-542"><a></a>kmPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
-<span id="cb4-543"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">640</span><span class="op">,</span></span>
-<span id="cb4-544"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
-<span id="cb4-545"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">65</span><span class="op">,</span></span>
-<span id="cb4-546"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
-<span id="cb4-547"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
-<span id="cb4-548"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
-<span id="cb4-549"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"時間（日）"</span></span>
-<span id="cb4-550"><a></a>  }<span class="op">,</span></span>
-<span id="cb4-551"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
-<span id="cb4-552"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span></span>
-<span id="cb4-553"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"生存確率"</span><span class="op">,</span></span>
-<span id="cb4-554"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
-<span id="cb4-555"><a></a>  }<span class="op">,</span></span>
-<span id="cb4-556"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
-<span id="cb4-557"><a></a>    <span class="co">// 正の面積：放射線併用群の生存率が高い区間</span></span>
-<span id="cb4-558"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&gt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
-<span id="cb4-559"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
-<span id="cb4-560"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
-<span id="cb4-561"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
-<span id="cb4-562"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
-<span id="cb4-563"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-564"><a></a></span>
-<span id="cb4-565"><a></a>    <span class="co">// 負の面積：放射線併用群の生存率が低い区間</span></span>
-<span id="cb4-566"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&lt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
-<span id="cb4-567"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
-<span id="cb4-568"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
-<span id="cb4-569"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
-<span id="cb4-570"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
-<span id="cb4-571"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-572"><a></a></span>
-<span id="cb4-573"><a></a>    <span class="co">// KM曲線は右連続の階段関数として描く</span></span>
-<span id="cb4-574"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
-<span id="cb4-575"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
-<span id="cb4-576"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
-<span id="cb4-577"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
-<span id="cb4-578"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#333333"</span><span class="op">,</span></span>
-<span id="cb4-579"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span></span>
-<span id="cb4-580"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-581"><a></a></span>
-<span id="cb4-582"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
-<span id="cb4-583"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
-<span id="cb4-584"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
-<span id="cb4-585"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
-<span id="cb4-586"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#009E73"</span><span class="op">,</span></span>
-<span id="cb4-587"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span><span class="op">,</span></span>
-<span id="cb4-588"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"6,4"</span></span>
-<span id="cb4-589"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-590"><a></a></span>
-<span id="cb4-591"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
-<span id="cb4-592"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
-<span id="cb4-593"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
-<span id="cb4-594"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-595"><a></a></span>
-<span id="cb4-596"><a></a>    Plot<span class="op">.</span><span class="fu">text</span>(kmAnnotation<span class="op">,</span> {</span>
-<span id="cb4-597"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="dv">1960</span><span class="op">,</span></span>
-<span id="cb4-598"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span></span>
-<span id="cb4-599"><a></a>      <span class="dt">text</span><span class="op">:</span> <span class="st">"label"</span><span class="op">,</span></span>
-<span id="cb4-600"><a></a>      <span class="dt">textAnchor</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
-<span id="cb4-601"><a></a>      <span class="dt">fontSize</span><span class="op">:</span> <span class="dv">17</span></span>
-<span id="cb4-602"><a></a>    })</span>
-<span id="cb4-603"><a></a>  ]</span>
-<span id="cb4-604"><a></a>})</span>
-<span id="cb4-605"><a></a></span>
-<span id="cb4-606"><a></a>diffPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
-<span id="cb4-607"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">510</span><span class="op">,</span></span>
-<span id="cb4-608"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
-<span id="cb4-609"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">75</span><span class="op">,</span></span>
-<span id="cb4-610"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
-<span id="cb4-611"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
-<span id="cb4-612"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">200</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
-<span id="cb4-613"><a></a>    <span class="dt">ticks</span><span class="op">:</span> stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span>)<span class="op">,</span></span>
-<span id="cb4-614"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
-<span id="cb4-615"><a></a>  }<span class="op">,</span></span>
-<span id="cb4-616"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
-<span id="cb4-617"><a></a>    <span class="dt">domain</span><span class="op">:</span> [</span>
-<span id="cb4-618"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_lower_95</span>))<span class="op">,</span></span>
-<span id="cb4-619"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_upper_95</span>))</span>
-<span id="cb4-620"><a></a>    ]<span class="op">,</span></span>
-<span id="cb4-621"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"RMST差（日）：併用 − 単独"</span><span class="op">,</span></span>
-<span id="cb4-622"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
-<span id="cb4-623"><a></a>  }<span class="op">,</span></span>
-<span id="cb4-624"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
-<span id="cb4-625"><a></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">0</span>]<span class="op">,</span> {</span>
-<span id="cb4-626"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#777"</span><span class="op">,</span></span>
-<span id="cb4-627"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
-<span id="cb4-628"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-629"><a></a></span>
-<span id="cb4-630"><a></a>    <span class="co">// 各τでの95%信頼区間</span></span>
-<span id="cb4-631"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>(stats<span class="op">,</span> {</span>
-<span id="cb4-632"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
-<span id="cb4-633"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"diff_lower_95"</span><span class="op">,</span></span>
-<span id="cb4-634"><a></a>      <span class="dt">y2</span><span class="op">:</span> <span class="st">"diff_upper_95"</span><span class="op">,</span></span>
-<span id="cb4-635"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#bbb"</span></span>
-<span id="cb4-636"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-637"><a></a></span>
-<span id="cb4-638"><a></a>    <span class="co">// 250日刻みの推定値を結ぶ</span></span>
-<span id="cb4-639"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(stats<span class="op">,</span> {</span>
-<span id="cb4-640"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
-<span id="cb4-641"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb4-642"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#999"</span></span>
-<span id="cb4-643"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-644"><a></a></span>
-<span id="cb4-645"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
-<span id="cb4-646"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb4-647"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
-<span id="cb4-648"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
-<span id="cb4-649"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-650"><a></a></span>
-<span id="cb4-651"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&lt;</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
-<span id="cb4-652"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb4-653"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
-<span id="cb4-654"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
-<span id="cb4-655"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-656"><a></a></span>
-<span id="cb4-657"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
-<span id="cb4-658"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
-<span id="cb4-659"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
-<span id="cb4-660"><a></a>    })<span class="op">,</span></span>
-<span id="cb4-661"><a></a></span>
-<span id="cb4-662"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>([current]<span class="op">,</span> {</span>
-<span id="cb4-663"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
-<span id="cb4-664"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb4-665"><a></a>      <span class="dt">fill</span><span class="op">:</span> current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative<span class="op">,</span></span>
-<span id="cb4-666"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"black"</span><span class="op">,</span></span>
-<span id="cb4-667"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">8</span></span>
-<span id="cb4-668"><a></a>    })</span>
-<span id="cb4-669"><a></a>  ]</span>
-<span id="cb4-670"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb4" data-startfrom="530" data-source-offset="-1"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 529;"><span id="cb4-530"><a></a>current <span class="op">=</span> stats<span class="op">.</span><span class="fu">find</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span> <span class="op">===</span> tau)</span>
+<span id="cb4-531"><a></a></span>
+<span id="cb4-532"><a></a><span class="co">// τをまたぐ最後の区間はτで切る</span></span>
+<span id="cb4-533"><a></a>area <span class="op">=</span> intervals</span>
+<span id="cb4-534"><a></a>  <span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">start</span> <span class="op">&lt;</span> tau)</span>
+<span id="cb4-535"><a></a>  <span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({</span>
+<span id="cb4-536"><a></a>    <span class="op">...</span>d<span class="op">,</span></span>
+<span id="cb4-537"><a></a>    <span class="dt">end</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(d<span class="op">.</span><span class="at">end</span><span class="op">,</span> tau)</span>
+<span id="cb4-538"><a></a>  }))</span>
+<span id="cb4-539"><a></a></span>
+<span id="cb4-540"><a></a>kmPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb4-541"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">640</span><span class="op">,</span></span>
+<span id="cb4-542"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
+<span id="cb4-543"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">65</span><span class="op">,</span></span>
+<span id="cb4-544"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
+<span id="cb4-545"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
+<span id="cb4-546"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
+<span id="cb4-547"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"時間（日）"</span></span>
+<span id="cb4-548"><a></a>  }<span class="op">,</span></span>
+<span id="cb4-549"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
+<span id="cb4-550"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span></span>
+<span id="cb4-551"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"生存確率"</span><span class="op">,</span></span>
+<span id="cb4-552"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
+<span id="cb4-553"><a></a>  }<span class="op">,</span></span>
+<span id="cb4-554"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb4-555"><a></a>    <span class="co">// 正の面積：放射線併用群の生存率が高い区間</span></span>
+<span id="cb4-556"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&gt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
+<span id="cb4-557"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
+<span id="cb4-558"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
+<span id="cb4-559"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
+<span id="cb4-560"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
+<span id="cb4-561"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-562"><a></a></span>
+<span id="cb4-563"><a></a>    <span class="co">// 負の面積：放射線併用群の生存率が低い区間</span></span>
+<span id="cb4-564"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&lt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
+<span id="cb4-565"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
+<span id="cb4-566"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
+<span id="cb4-567"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
+<span id="cb4-568"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
+<span id="cb4-569"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-570"><a></a></span>
+<span id="cb4-571"><a></a>    <span class="co">// KM曲線は右連続の階段関数として描く</span></span>
+<span id="cb4-572"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
+<span id="cb4-573"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
+<span id="cb4-574"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
+<span id="cb4-575"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
+<span id="cb4-576"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#333333"</span><span class="op">,</span></span>
+<span id="cb4-577"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span></span>
+<span id="cb4-578"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-579"><a></a></span>
+<span id="cb4-580"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
+<span id="cb4-581"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
+<span id="cb4-582"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
+<span id="cb4-583"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
+<span id="cb4-584"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#009E73"</span><span class="op">,</span></span>
+<span id="cb4-585"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span><span class="op">,</span></span>
+<span id="cb4-586"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"6,4"</span></span>
+<span id="cb4-587"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-588"><a></a></span>
+<span id="cb4-589"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
+<span id="cb4-590"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
+<span id="cb4-591"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
+<span id="cb4-592"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-593"><a></a></span>
+<span id="cb4-594"><a></a>    Plot<span class="op">.</span><span class="fu">text</span>(kmAnnotation<span class="op">,</span> {</span>
+<span id="cb4-595"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="dv">1960</span><span class="op">,</span></span>
+<span id="cb4-596"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span></span>
+<span id="cb4-597"><a></a>      <span class="dt">text</span><span class="op">:</span> <span class="st">"label"</span><span class="op">,</span></span>
+<span id="cb4-598"><a></a>      <span class="dt">textAnchor</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
+<span id="cb4-599"><a></a>      <span class="dt">fontSize</span><span class="op">:</span> <span class="dv">17</span></span>
+<span id="cb4-600"><a></a>    })</span>
+<span id="cb4-601"><a></a>  ]</span>
+<span id="cb4-602"><a></a>})</span>
+<span id="cb4-603"><a></a></span>
+<span id="cb4-604"><a></a>diffPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb4-605"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">510</span><span class="op">,</span></span>
+<span id="cb4-606"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
+<span id="cb4-607"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">75</span><span class="op">,</span></span>
+<span id="cb4-608"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
+<span id="cb4-609"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
+<span id="cb4-610"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">200</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
+<span id="cb4-611"><a></a>    <span class="dt">ticks</span><span class="op">:</span> stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span>)<span class="op">,</span></span>
+<span id="cb4-612"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
+<span id="cb4-613"><a></a>  }<span class="op">,</span></span>
+<span id="cb4-614"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
+<span id="cb4-615"><a></a>    <span class="dt">domain</span><span class="op">:</span> [</span>
+<span id="cb4-616"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_lower_95</span>))<span class="op">,</span></span>
+<span id="cb4-617"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_upper_95</span>))</span>
+<span id="cb4-618"><a></a>    ]<span class="op">,</span></span>
+<span id="cb4-619"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"RMST差（日）：併用 − 単独"</span><span class="op">,</span></span>
+<span id="cb4-620"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
+<span id="cb4-621"><a></a>  }<span class="op">,</span></span>
+<span id="cb4-622"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb4-623"><a></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">0</span>]<span class="op">,</span> {</span>
+<span id="cb4-624"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#777"</span><span class="op">,</span></span>
+<span id="cb4-625"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
+<span id="cb4-626"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-627"><a></a></span>
+<span id="cb4-628"><a></a>    <span class="co">// 各τでの95%信頼区間</span></span>
+<span id="cb4-629"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>(stats<span class="op">,</span> {</span>
+<span id="cb4-630"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
+<span id="cb4-631"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"diff_lower_95"</span><span class="op">,</span></span>
+<span id="cb4-632"><a></a>      <span class="dt">y2</span><span class="op">:</span> <span class="st">"diff_upper_95"</span><span class="op">,</span></span>
+<span id="cb4-633"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#bbb"</span></span>
+<span id="cb4-634"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-635"><a></a></span>
+<span id="cb4-636"><a></a>    <span class="co">// 250日刻みの推定値を結ぶ</span></span>
+<span id="cb4-637"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(stats<span class="op">,</span> {</span>
+<span id="cb4-638"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
+<span id="cb4-639"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb4-640"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#999"</span></span>
+<span id="cb4-641"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-642"><a></a></span>
+<span id="cb4-643"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
+<span id="cb4-644"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb4-645"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
+<span id="cb4-646"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
+<span id="cb4-647"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-648"><a></a></span>
+<span id="cb4-649"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&lt;</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
+<span id="cb4-650"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb4-651"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
+<span id="cb4-652"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
+<span id="cb4-653"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-654"><a></a></span>
+<span id="cb4-655"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
+<span id="cb4-656"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
+<span id="cb4-657"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
+<span id="cb4-658"><a></a>    })<span class="op">,</span></span>
+<span id="cb4-659"><a></a></span>
+<span id="cb4-660"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>([current]<span class="op">,</span> {</span>
+<span id="cb4-661"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
+<span id="cb4-662"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb4-663"><a></a>      <span class="dt">fill</span><span class="op">:</span> current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative<span class="op">,</span></span>
+<span id="cb4-664"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"black"</span><span class="op">,</span></span>
+<span id="cb4-665"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">8</span></span>
+<span id="cb4-666"><a></a>    })</span>
+<span id="cb4-667"><a></a>  ]</span>
+<span id="cb4-668"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display hidden">
 <div>
 <div id="ojs-cell-3-1" data-nodetype="declaration">
@@ -835,29 +841,29 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb5" data-startfrom="673" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 672;"><span id="cb5-673"><a></a><span class="fu">html</span><span class="vs">`</span></span>
-<span id="cb5-674"><a></a><span class="vs">&lt;div style="display:grid; grid-template-columns:minmax(0, 640fr) minmax(0, 510fr); gap:16px;"&gt;</span></span>
-<span id="cb5-675"><a></a><span class="vs">  &lt;div&gt;</span></span>
-<span id="cb5-676"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;</span></span>
-<span id="cb5-677"><a></a><span class="vs">      &lt;span style="color:#333;"&gt;━ 化学療法単独&lt;/span&gt;</span></span>
-<span id="cb5-678"><a></a><span class="vs">      ／</span></span>
-<span id="cb5-679"><a></a><span class="vs">      &lt;span style="color:#009E73;"&gt;┄ 放射線併用&lt;/span&gt;</span></span>
-<span id="cb5-680"><a></a><span class="vs">    &lt;/div&gt;</span></span>
-<span id="cb5-681"><a></a><span class="vs">    </span><span class="sc">${</span>kmPlot<span class="sc">}</span></span>
-<span id="cb5-682"><a></a><span class="vs">  &lt;/div&gt;</span></span>
-<span id="cb5-683"><a></a><span class="vs">  &lt;div&gt;</span></span>
-<span id="cb5-684"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;RMST差と95%信頼区間&lt;/div&gt;</span></span>
-<span id="cb5-685"><a></a><span class="vs">    </span><span class="sc">${</span>diffPlot<span class="sc">}</span></span>
-<span id="cb5-686"><a></a><span class="vs">  &lt;/div&gt;</span></span>
-<span id="cb5-687"><a></a><span class="vs">&lt;/div&gt;</span></span>
-<span id="cb5-688"><a></a><span class="vs">&lt;div style="font-size:20px;"&gt;</span></span>
-<span id="cb5-689"><a></a><span class="vs">  τまでの</span></span>
-<span id="cb5-690"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>positive<span class="sc">}</span><span class="vs">;"&gt;青い面積&lt;/span&gt;</span></span>
-<span id="cb5-691"><a></a><span class="vs">  −</span></span>
-<span id="cb5-692"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>negative<span class="sc">}</span><span class="vs">;"&gt;赤い面積&lt;/span&gt;</span></span>
-<span id="cb5-693"><a></a><span class="vs">  ＝ RMST差</span></span>
-<span id="cb5-694"><a></a><span class="vs">&lt;/div&gt;</span></span>
-<span id="cb5-695"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb5" data-startfrom="671" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 670;"><span id="cb5-671"><a></a><span class="fu">html</span><span class="vs">`</span></span>
+<span id="cb5-672"><a></a><span class="vs">&lt;div style="display:grid; grid-template-columns:minmax(0, 640fr) minmax(0, 510fr); gap:16px;"&gt;</span></span>
+<span id="cb5-673"><a></a><span class="vs">  &lt;div&gt;</span></span>
+<span id="cb5-674"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;</span></span>
+<span id="cb5-675"><a></a><span class="vs">      &lt;span style="color:#333;"&gt;━ 化学療法単独&lt;/span&gt;</span></span>
+<span id="cb5-676"><a></a><span class="vs">      ／</span></span>
+<span id="cb5-677"><a></a><span class="vs">      &lt;span style="color:#009E73;"&gt;┄ 放射線併用&lt;/span&gt;</span></span>
+<span id="cb5-678"><a></a><span class="vs">    &lt;/div&gt;</span></span>
+<span id="cb5-679"><a></a><span class="vs">    </span><span class="sc">${</span>kmPlot<span class="sc">}</span></span>
+<span id="cb5-680"><a></a><span class="vs">  &lt;/div&gt;</span></span>
+<span id="cb5-681"><a></a><span class="vs">  &lt;div&gt;</span></span>
+<span id="cb5-682"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;RMST差と95%信頼区間&lt;/div&gt;</span></span>
+<span id="cb5-683"><a></a><span class="vs">    </span><span class="sc">${</span>diffPlot<span class="sc">}</span></span>
+<span id="cb5-684"><a></a><span class="vs">  &lt;/div&gt;</span></span>
+<span id="cb5-685"><a></a><span class="vs">&lt;/div&gt;</span></span>
+<span id="cb5-686"><a></a><span class="vs">&lt;div style="font-size:20px;"&gt;</span></span>
+<span id="cb5-687"><a></a><span class="vs">  τまでの</span></span>
+<span id="cb5-688"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>positive<span class="sc">}</span><span class="vs">;"&gt;青い面積&lt;/span&gt;</span></span>
+<span id="cb5-689"><a></a><span class="vs">  −</span></span>
+<span id="cb5-690"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>negative<span class="sc">}</span><span class="vs">;"&gt;赤い面積&lt;/span&gt;</span></span>
+<span id="cb5-691"><a></a><span class="vs">  ＝ RMST差</span></span>
+<span id="cb5-692"><a></a><span class="vs">&lt;/div&gt;</span></span>
+<span id="cb5-693"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-4" data-nodetype="expression">
 
@@ -865,39 +871,39 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb6" data-startfrom="699" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 698;"><span id="cb6-699"><a></a><span class="fu">html</span><span class="vs">`</span></span>
-<span id="cb6-700"><a></a><span class="vs">&lt;table style="width:100%; font-size:24px; margin-top:16px;"&gt;</span></span>
-<span id="cb6-701"><a></a><span class="vs">  &lt;thead&gt;</span></span>
-<span id="cb6-702"><a></a><span class="vs">    &lt;tr&gt;</span></span>
-<span id="cb6-703"><a></a><span class="vs">      &lt;th&gt;τ = </span><span class="sc">${</span>tau<span class="sc">}</span><span class="vs"> 日&lt;/th&gt;</span></span>
-<span id="cb6-704"><a></a><span class="vs">      &lt;th&gt;推定値&lt;/th&gt;</span></span>
-<span id="cb6-705"><a></a><span class="vs">      &lt;th&gt;95%信頼区間&lt;/th&gt;</span></span>
-<span id="cb6-706"><a></a><span class="vs">      &lt;th&gt;p値&lt;/th&gt;</span></span>
-<span id="cb6-707"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
-<span id="cb6-708"><a></a><span class="vs">  &lt;/thead&gt;</span></span>
-<span id="cb6-709"><a></a><span class="vs">  &lt;tbody&gt;</span></span>
-<span id="cb6-710"><a></a><span class="vs">    &lt;tr&gt;</span></span>
-<span id="cb6-711"><a></a><span class="vs">      &lt;td&gt;RMST差：併用 − 単独（日）&lt;/td&gt;</span></span>
-<span id="cb6-712"><a></a><span class="vs">      &lt;td style=</span><span class="sc">${</span><span class="vs">`color:</span><span class="sc">${</span></span>
-<span id="cb6-713"><a></a>        current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative</span>
-<span id="cb6-714"><a></a>      <span class="sc">}</span><span class="vs">; font-weight:bold;`</span><span class="sc">}</span><span class="vs">&gt;</span></span>
-<span id="cb6-715"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_est</span>)<span class="sc">}</span></span>
-<span id="cb6-716"><a></a><span class="vs">      &lt;/td&gt;</span></span>
-<span id="cb6-717"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_lower_95</span>)<span class="sc">}</span><span class="vs"> ～ </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_upper_95</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb6-718"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">diff_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb6-719"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
-<span id="cb6-720"><a></a><span class="vs">    &lt;tr&gt;</span></span>
-<span id="cb6-721"><a></a><span class="vs">      &lt;td&gt;RMST比：併用 / 単独&lt;/td&gt;</span></span>
-<span id="cb6-722"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_est</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb6-723"><a></a><span class="vs">      &lt;td&gt;</span></span>
-<span id="cb6-724"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_lower_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs"> ～</span></span>
-<span id="cb6-725"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_upper_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span></span>
-<span id="cb6-726"><a></a><span class="vs">      &lt;/td&gt;</span></span>
-<span id="cb6-727"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">ratio_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb6-728"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
-<span id="cb6-729"><a></a><span class="vs">  &lt;/tbody&gt;</span></span>
-<span id="cb6-730"><a></a><span class="vs">&lt;/table&gt;</span></span>
-<span id="cb6-731"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb6" data-startfrom="697" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 696;"><span id="cb6-697"><a></a><span class="fu">html</span><span class="vs">`</span></span>
+<span id="cb6-698"><a></a><span class="vs">&lt;table style="width:100%; font-size:24px; margin-top:16px;"&gt;</span></span>
+<span id="cb6-699"><a></a><span class="vs">  &lt;thead&gt;</span></span>
+<span id="cb6-700"><a></a><span class="vs">    &lt;tr&gt;</span></span>
+<span id="cb6-701"><a></a><span class="vs">      &lt;th&gt;τ = </span><span class="sc">${</span>tau<span class="sc">}</span><span class="vs"> 日&lt;/th&gt;</span></span>
+<span id="cb6-702"><a></a><span class="vs">      &lt;th&gt;推定値&lt;/th&gt;</span></span>
+<span id="cb6-703"><a></a><span class="vs">      &lt;th&gt;95%信頼区間&lt;/th&gt;</span></span>
+<span id="cb6-704"><a></a><span class="vs">      &lt;th&gt;p値&lt;/th&gt;</span></span>
+<span id="cb6-705"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
+<span id="cb6-706"><a></a><span class="vs">  &lt;/thead&gt;</span></span>
+<span id="cb6-707"><a></a><span class="vs">  &lt;tbody&gt;</span></span>
+<span id="cb6-708"><a></a><span class="vs">    &lt;tr&gt;</span></span>
+<span id="cb6-709"><a></a><span class="vs">      &lt;td&gt;RMST差：併用 − 単独（日）&lt;/td&gt;</span></span>
+<span id="cb6-710"><a></a><span class="vs">      &lt;td style=</span><span class="sc">${</span><span class="vs">`color:</span><span class="sc">${</span></span>
+<span id="cb6-711"><a></a>        current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative</span>
+<span id="cb6-712"><a></a>      <span class="sc">}</span><span class="vs">; font-weight:bold;`</span><span class="sc">}</span><span class="vs">&gt;</span></span>
+<span id="cb6-713"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_est</span>)<span class="sc">}</span></span>
+<span id="cb6-714"><a></a><span class="vs">      &lt;/td&gt;</span></span>
+<span id="cb6-715"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_lower_95</span>)<span class="sc">}</span><span class="vs"> ～ </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_upper_95</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb6-716"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">diff_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb6-717"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
+<span id="cb6-718"><a></a><span class="vs">    &lt;tr&gt;</span></span>
+<span id="cb6-719"><a></a><span class="vs">      &lt;td&gt;RMST比：併用 / 単独&lt;/td&gt;</span></span>
+<span id="cb6-720"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_est</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb6-721"><a></a><span class="vs">      &lt;td&gt;</span></span>
+<span id="cb6-722"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_lower_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs"> ～</span></span>
+<span id="cb6-723"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_upper_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span></span>
+<span id="cb6-724"><a></a><span class="vs">      &lt;/td&gt;</span></span>
+<span id="cb6-725"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">ratio_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb6-726"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
+<span id="cb6-727"><a></a><span class="vs">  &lt;/tbody&gt;</span></span>
+<span id="cb6-728"><a></a><span class="vs">&lt;/table&gt;</span></span>
+<span id="cb6-729"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-5" data-nodetype="expression">
 
@@ -912,6 +918,11 @@ differ       |        1.37 | [1.20, 1.57] | &lt; .001</code></pre>
 <li>5年restricted mean event-free timeの差は、invasive strategy群で9.5日長い</li>
 <li>95% CIは -17.8から36.9日</li>
 </ul>
+</section></section>
+<section>
+<section id="実際の論文でのrmstの使い方" class="title-slide slide level1 center">
+<h1>実際の論文でのRMSTの使い方</h1>
+
 </section>
 <section id="観察研究での使い道" class="slide level2">
 <h2>観察研究での使い道</h2>
@@ -1014,10 +1025,9 @@ protime   -0.016    0.069 -0.234 0.815     0.984     0.859     1.127</code></pre
 </div>
 </div>
 <ul>
-<li>ANCOVA typeの補正</li>
-<li>τより前に打ち切りするかどうかについて、共変量でIPCWもしている</li>
+<li>ANCOVA typeの補正法</li>
+<li>τより前に打ち切りになるかをIPCWを用いている</li>
 </ul>
-<!-- Todo: 元論文を読んでみる -->
 </div>
 <div id="tabset-2-2">
 <div class="cell">
@@ -1116,7 +1126,6 @@ Muruet, Walter, Anthony Rudd, Charles D A Wolfe, and Abdel Douiri. 2018. <span>�
 Staerk, Laila, Sarah R Preis, Honghuang Lin, et al. 2020. <span>“Novel Risk Modeling Approach of Atrial Fibrillation with Restricted Mean Survival Times: Application in the Framingham Heart Study Community-Based Cohort.”</span> <em>Circulation: Cardiovascular Quality and Outcomes</em> 13 (4): e005918. <a href="https://doi.org/10.1161/CIRCOUTCOMES.119.005918">https://doi.org/10.1161/CIRCOUTCOMES.119.005918</a>.
 </div>
 </div>
-<!-- Todo: #1を作ってTOCを作る -->
 
 
 </section></section>
