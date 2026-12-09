@@ -419,7 +419,7 @@ ggsurvfit::survfit2(Surv(time, status) ~ radiation, data = gastric) |>
 library(survival)
 library(quarto)
 
-gastric <- readr::read_csv(here::here("statistics", "RMST_mi", "gastric.csv"))
+gastric <- readr::read_csv(here::here("statistics", "RMST", "gastric.csv"))
 
 taus <- seq(200, 1700, by = 100)
 
