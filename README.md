@@ -348,7 +348,7 @@ pixi run --as-is preview --port 4200
 
 pixi run --as-is render-site
 git add .
-git commit -m "update RMST slides"
+git commit -m "Add Todo.md and AGENTS.md"
 git push
 ```
 
