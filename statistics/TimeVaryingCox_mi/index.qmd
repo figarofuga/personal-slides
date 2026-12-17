@@ -1,7 +1,7 @@
 ---
-title: RMSTに関してあるいは、Cox回帰の限界
-subtitle: Beyond 比例ハザード性
-date: 2020/4/1
+title: Time-varying Cox analysis
+subtitle: Beyond 比例ハザード性2
+date: 2024/1/12
 format:
   clean-revealjs:
     toc: true
@@ -61,15 +61,12 @@ bibliography: references.bib
 
 ```{r}
 library(survival)
-library(survRM2)
-library(survRM2adapt)
 library(rms)
 library(Hmisc)
-
 ```
 
 
-# 速習：生存解析
+# 速習：Cox proportional hazard analysis
 
 ## 速習：生存解析
 
@@ -117,7 +114,9 @@ survfit2(Surv(time, status) ~ surg, data = colon) |>
 - 大元の生存曲線の形はどうでも良い(non parametric)
 - 各々の共変量(下の式だとx1, x2...)の有無で瞬間の死亡率（hazard比）が変化する(parametric)
 
-$h(t) = h_0exp\{b_1x_1 + b_2x_2 + ...b_px_p\}$
+$$
+h(t \mid \mathbf{x}) = h_0(t)\exp\left(\beta_1 x_1 + \beta_2 x_2 + \cdots + \beta_p x_p\right)
+$$
 
 # Cox回帰の限界
 
