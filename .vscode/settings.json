@@ -1,5 +1,5 @@
 {
-    "positron.r.interpreters.pixiDiscovery": false,
+    "positron.r.interpreters.pixiDiscovery": true,
     "files.exclude": {
         "**/.pixi": true,
         "**/renv/library/**": true,
@@ -47,6 +47,7 @@
     "r.lsp.diagnostics": false,
     "r.bracketedPaste": true,
     "positron.r.diagnostics.enable": false,
+    "positron.r.customBinaries": ["${workspaceFolder}/.pixi/envs/default/bin/R"],
     "quarto.symbols.showCodeCellsInOutline": false, 
     "[quarto]": {
         "editor.quickSuggestions": {

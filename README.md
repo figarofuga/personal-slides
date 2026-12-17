@@ -348,10 +348,74 @@ pixi run --as-is preview --port 4200
 
 pixi run --as-is render-site
 git add .
-git commit -m "Modify RMST slides"
+git commit -m "Make useful functions"
 git push
 ```
 
 ## よく使う手法
 
 [**酸塩基平衡**]{style="color: red;font-size: 1.2em;"}
+
+```{r}
+if (!exists("ojs_define", mode = "function")) {
+  ojs_define <- function(...) invisible(NULL)
+}
+
+df2svg <- function(df, file = "table.svg",
+                   nrow = 5, ncol = 5,
+                   fontsize = 12, padding = 2) {
+
+  # tibbleに変換し、表示範囲を制限
+  df <- tibble::as_tibble(df)
+
+  df <- df[
+    seq_len(min(nrow, base::nrow(df))),
+    seq_len(min(ncol, base::ncol(df)))
+  ]
+
+  # 表のデザイン
+  theme <- gridExtra::ttheme_minimal(
+    base_size = fontsize,
+    padding = grid::unit(c(4, 6), "mm"),
+    core = list(
+      bg_params = list(fill = c("white", "#F2F2F2"), col = NA)
+    ),
+    colhead = list(
+      fg_params = list(fontface = "bold"),
+      bg_params = list(fill = "#E0E0E0", col = NA)
+    )
+  )
+
+  # 表の描画オブジェクト
+  g <- gridExtra::tableGrob(
+    df, rows = NULL, theme = theme
+  )
+
+  # 一時的なSVGデバイスでサイズを計算
+  tmp <- tempfile(fileext = ".svg")
+  svglite::svglite(tmp)
+
+  width <- grid::convertWidth(
+    sum(g$widths) + grid::unit(2 * padding, "mm"),
+    "in", valueOnly = TRUE
+  )
+
+  height <- grid::convertHeight(
+    sum(g$heights) + grid::unit(2 * padding, "mm"),
+    "in", valueOnly = TRUE
+  )
+
+  grDevices::dev.off()
+  unlink(tmp)
+
+  # SVG出力
+  svglite::svglite(file, width = width, height = height)
+  on.exit(grDevices::dev.off(), add = TRUE)
+
+  grid::grid.newpage()
+  grid::grid.draw(g)
+
+  invisible(file)
+}
+
+```

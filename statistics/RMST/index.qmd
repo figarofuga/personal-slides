@@ -60,6 +60,11 @@ bibliography: references.bib
 ```
 
 ```{r}
+
+if (!exists("ojs_define", mode = "function")) {
+  ojs_define <- function(...) invisible(NULL)
+}
+
 library(survival)
 library(survRM2)
 library(survRM2adapt)
