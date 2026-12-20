@@ -118,98 +118,128 @@ $$
 h(t \mid \mathbf{x}) = h_0(t)\exp\left(\beta_1 x_1 + \beta_2 x_2 + \cdots + \beta_p x_p\right)
 $$
 
-# Cox回帰の限界
+## Cox回帰の悩みどころ
 
-## Cox回帰の限界
+- 比例ハザード性が時間が経過しても保たれていないといけない
+- 共変量の係数のHRは時間によって変化しない
+- Selection biasがあるため、上記が保たれる可能性は高くない！[@Hernan2010-we]
+- 対応方
+  - 時間依存性Cox回帰
+  - RMST
 
-- 共変量が時間に関わらずに同じように影響するという仮定が必要
-- 他にも、[**比例ハザード性**]{style="color: red;font-size: 1.2em;"}がないといけない
-  - Log-log plotなどで確認する
-- 結果の言語化が実は難しい [@Dumas2025-dp]
-- 例：REAL-CAD study
-  - 高容量のピタバスタチンを内服すると、MACEがHR 0.8に減りました
-  - 患者さんにHR 0.8をどう説明しますか？
+# 時間依存性Cox回帰とその種類
 
-## 本当ならダメな形！！
 
-::::: columns
-::: column
-![](images/courage_km.png){fig-alt="比例ハザード性が成り立たない例1"}
-:::
+## 何が時間依存？
 
-::: column
-![](images/ischemia_km.png){fig-alt="比例ハザード性が成り立たない例2"}
-:::
-:::::
+- 共変量の**値**が時間依存性に変化する
+- 共変量の[**係数**]{style="color: red;font-size: 1.2em;"}が時間依存性に変化する
 
-- COURAGE trialとISCHEMIA trialのKaplan-Meier曲線[@Boden2007-mi; @Maron2020-hg]
-- 手技やOpeのtrialはこうなりがち
+## 共変量の値が時間依存性に変化する
 
-## Log-log Plot
+- 内的変数(Internal variable)と外的変数(External variable)に大別される
+  - 内的変数
+    - 患者のSBPの値、1日に数タバコの本数 
+  - 外的変数
+    - 将来の値が分かるもの: 患者の年齢、プロトコール化されているGBMTのTitration
+    - 将来の値が分からないもの: 大気中のPM 2.5など
+- 実は解析方法はあまり変わらない
+
+
+## 共変量の係数が時間依存性に変化する
 
 ```{r}
-library(simsurv)
+library(tinyplot)
+
+x <- seq(0, 10, 0.1)
+
+y1 <- 1 + 0.05 * x + 8.5 * (x / 10)^15
+
+y2 <- 2 - 0.08 * x + 8 * exp(-3.5 * x)
+
+par(mfrow = c(1, 2))
+
+plot(x, y1, type = "l", xlab = "Time (years)", ylab = "aHR", main = "放射線曝露と発がんの関係")
+
+plot(x, y2, type = "l", xlab = "Time (years)", ylab = "aHR", main = "CABGとMIの関係")
+
+```
+
+- 被曝しても最初は発がんしないが、時間経過に従って発がんRiskも高くなる
+- 術後早期のみ心筋梗塞のRiskが高いが時間経過に従ってRiskが低くなる
+
+など
+
+# 時間依存性Coxの実際の解析方法
+
+## 共変量の値が時間によって変化する場合
+
+```{r}
+
+## 時間依存性に値が減る変数の解析方法
+
+```{r}
 library(dplyr)
 library(survival)
-library(ggsurvfit)
-library(patchwork)
 
+set.seed(20261219)
 
-good_hazard_fit <- ggsurvfit::survfit2(Surv(futime, death) ~  I(age >= 70), data = flchain) 
+n_patients   <- 40
+n_intervals  <- 4
+interval_len <- 5
 
-good_hazard_fig <- ggsurvfit::ggsurvfit(good_hazard_fit) + 
-  labs(subtitle = "Good proportional hazard") + 
-  theme(legend.position = "none")
-
-good_hazard_cloglog_fig <- ggsurvfit::ggsurvfit(good_hazard_fit, type = "cloglog") + 
-  scale_x_continuous(transform = "log") + 
-  theme(legend.position = "none")
-
-
-# GBMT 群は gamma > 1 なので、初期のハザードは低く、徐々に増加する。
-set.seed(42)
-
-gbmt <- simsurv(
-  dist = "weibull", lambdas = 0.00038, gammas = 3,
-  x = data.frame(id = 1:500), maxt = 12
+# 1. 患者のベースライン情報（40人分）
+patients <- tibble(
+  id       = 1:n_patients,
+  base_age = sample(40:65, n_patients, replace = TRUE),
+  base_sbp = rnorm(n_patients, mean = 135, sd = 20)
 )
 
-# Intervention 群は gamma < 1 なので、初期のハザードは高く、徐々に低下する。
-set.seed(42)
+# 2. 時間依存性データの生成（5年毎 × 最大4区間）
+sim_data <- patients |>
+  # 全患者に4区間（1〜4）を展開
+  crossing(interval = 1:n_intervals) |>
+  mutate(
+    tstart = (interval - 1) * interval_len,
+    age    = base_age + tstart,
+    
+    # 5年毎の平均SBP（加齢上昇 ＋ 区間ごとのランダム変動、90〜220に収める）
+    sbp = round(base_sbp + (interval - 1) * 3 + rnorm(n(), mean = 0, sd = 8), 1) |>
+      pmax(90) |>     
+      pmin(220),
+    
+    # 区間ごとのハザードとイベント・打ち切りまでの時間を生成
+    lambda_event  = 0.025 * exp(0.06 * (sbp - 130) + 0.02 * (age - 50)),
+    lambda_censor = 0.015,
+    t_ev          = rexp(n(), rate = lambda_event),
+    t_cens        = rexp(n(), rate = lambda_censor),
+    
+    # 区間内の経過時間（tstart == tstop 回避のため下限 0.05年）
+    dt = pmin(interval_len, t_ev, t_cens) |> pmax(0.05),
+    
+    # 各区間の転帰を判定
+    status = dplyr::case_when(
+      t_ev < interval_len & t_ev <= t_cens  ~ "event",
+      t_cens < interval_len & t_cens < t_ev ~ "censor",
+      TRUE                              ~ "continue"
+    ),
+    ascvd       = if_else(status == "event", 1L, 0L),
+    tstop       = if_else(status == "continue", tstart + interval_len, round(tstart + dt, 2)),
+    is_terminal = status != "continue"
+  ) |>
+  dplyr::filter(cumsum(lag(is_terminal, default = FALSE)) == 0, .by = id) |>
+  mutate(time_to_event = max(tstop), .by = id) |>
+  dplyr::select(id, age, sbp, tstart, tstop, time_to_event, ascvd)
 
-intervention <- simsurv(
-  dist = "weibull", lambdas = 0.12, gammas = 0.4,
-  x = data.frame(id = 501:1000), maxt = 12
-)
+# データの確認
+head(sim_data)
 
-dat <- rbind(
-  base::transform(gbmt, group = "GBMT"),
-  base::transform(intervention, group = "Intervention")
-) |> 
-  dplyr::mutate(eventtime = eventtime * 100)
+# 3. 時間依存性共変量のCox比例ハザード回帰
+cox_fit <- coxph(Surv(tstart, tstop, ascvd) ~ sbp + age, data = sim_data)
+summary(cox_fit)
 
-bad_hazard_fit <- ggsurvfit::survfit2(Surv(eventtime, status) ~ group, data = dat) 
-
-
-bad_hazard_fig <- ggsurvfit::ggsurvfit(bad_hazard_fit) + 
-  labs(subtitle = "Bad proportional hazard") + 
-  theme(legend.position = "none") 
-
-bad_hazard_cloglog_fig <- ggsurvfit::ggsurvfit(bad_hazard_fit, type = "cloglog") + 
-  scale_x_continuous(transform = "log") + 
-  theme(legend.position = "none")
-
-right_arrow <- patchwork::wrap_elements(
-  panel = grid::segmentsGrob(
-    x0 = 0.12, x1 = 0.88, y0 = 0.5, y1 = 0.5,
-    arrow = grid::arrow(length = grid::unit(2.5, "mm"), type = "closed"),
-    gp = grid::gpar(lwd = 3, col = "black", fill = "black")
-  )
-)
-
-good_hazard_fig + right_arrow + good_hazard_cloglog_fig +
-  bad_hazard_fig + right_arrow + bad_hazard_cloglog_fig +
-  patchwork::plot_layout(ncol = 3, nrow = 2, widths = c(1, 0.16, 1))
+```
+    
 
 ```
 
