@@ -356,6 +356,20 @@ git push
 
 [**酸塩基平衡**]{style="color: red;font-size: 1.2em;"}
 
+## 負荷試験
+
+::: {.panel-tabset}
+
+### Mixed-meal testのやり方
+
+1. 食事前に採血をする
+
+### 絶食試験のやり方 
+
+1. AM 8時に絶食開始
+
+:::
+
 ```{r}
 if (!exists("ojs_define", mode = "function")) {
   ojs_define <- function(...) invisible(NULL)

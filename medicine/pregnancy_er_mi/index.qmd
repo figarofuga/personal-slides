@@ -449,9 +449,6 @@ https://www.icrp.org/docs/P84_Japanese.pdf
   - エピネフリンのIVやテオフィリンは基本使わない！
 - Monitoringのために産科にも相談を
 
-
-
-
 ## 胸痛の患者 {.case}
 
 - 41歳女性、妊娠30週
@@ -460,13 +457,22 @@ https://www.icrp.org/docs/P84_Japanese.pdf
 
 ## DVT/PEを疑う患者
 
-<!-- Todo：調べる -->
-- YEARS criteriaを使う
+- 妊娠中は静脈潅流の低下や、凝固亢進によりVTEのRiskが上がる(0.5-2 /1000人)[@acog2018-lt]
+  - DVT 12.1/10,000人
+  - PE 5.4/10,000人[@dynamed_vte_pregnancy]
+- 疑う疾患によってちょっと検査が変わる
+  - DVT → エコー[@acog2018-lt]
+  - PE → YEARS criteriaを使う[@van-der-Pol2019-ad]
+- 基本的にはD-dimerはあてにならない
 - 必要があれば、造影CTはしちゃって良い(被曝量は少ない)
-- 治療はHeparin
 
-DVT: 5000U → 10000-15000 U/day
-PE: UFH 5000U → 31200 U/day
+## DVT/PEの治療
+
+UFH, 10,000 units or more SC every 12 hours in doses adjusted to target aPTT in the therapeutic range (1.5– 2.5 x control) 6 hours after injection
+
+- 治療はHeparin
+  - DVT: 5000U → 10000-15000 U/day
+  - PE: UFH 5000U → 31200 U/day
 
 正直、PEは多すぎる気はする
 
