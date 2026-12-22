@@ -1,0 +1,3 @@
+# Limit compiler memory during installation of the Stan models.
+CXX17FLAGS = -O1 -g0
+CXXFLAGS = -O1 -g0

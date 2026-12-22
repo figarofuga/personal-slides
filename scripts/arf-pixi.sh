@@ -4,7 +4,8 @@ set -euo pipefail
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$project_root"
 
-export R_HOME="$project_root/.pixi/envs/default/lib/R"
+R_HOME="$("$project_root/.rvenv/bin/R" RHOME)"
+export R_HOME
 export ARF_R_HOME="$R_HOME"
 
 pixi_executable="${PIXI_EXE:-}"

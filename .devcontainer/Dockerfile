@@ -4,6 +4,9 @@ ARG PIXI_VERSION=v0.81.0
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        build-essential \
+        gfortran \
+        git \
         direnv \
         fontconfig \
         fonts-ipaexfont \
@@ -26,6 +29,7 @@ RUN test "$(uname -m)" = "x86_64" \
 # set some user and workdir settings to work nicely with vscode
 USER vscode
 WORKDIR /home/vscode
+RUN mkdir -p .local/bin .local/share/rig
 
 RUN echo 'eval "$(pixi completion -s bash)"' >> /home/vscode/.bashrc \
     && echo 'eval "$(direnv hook bash)"' >> /home/vscode/.bashrc

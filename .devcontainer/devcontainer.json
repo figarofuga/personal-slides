@@ -29,6 +29,8 @@
   },
 
   "mounts": [
-    "source=${localWorkspaceFolderBasename}-pixi,target=${containerWorkspaceFolder}/.pixi,type=volume"
+    "source=${localWorkspaceFolderBasename}-pixi,target=${containerWorkspaceFolder}/.pixi,type=volume",
+    "source=${localWorkspaceFolderBasename}-rvenv,target=${containerWorkspaceFolder}/.rvenv,type=volume",
+    "source=${localWorkspaceFolderBasename}-rig,target=/home/vscode/.local/share/rig,type=volume"
   ]
 }
