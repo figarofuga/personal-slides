@@ -1,0 +1,2790 @@
+.packageName <- "globals"
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/Globals-class.R"
+#' A representation of a set of globals
+#'
+#' @usage Globals(object, ...)
+#'
+#' @param object A named list.
+#'
+#' @param \ldots Not used.
+#'
+#' @return An object of class \code{Globals}, which is a \emph{named} list
+#' of the value of the globals, where the element names are the names of
+#' the globals.  Attribute \code{where} is a named list of the same length
+#' and with the same names.
+#'
+#' @seealso
+#' The \code{\link{globalsOf}()} function identifies globals
+#' from an R expression and returns a Globals object.
+#'
+#' @aliases as.Globals as.Globals.Globals as.Globals.list [.Globals names
+#' @export
+Globals <- function(object = list(), ...) {
+  if (!is.list(object)) {
+    stopf("Argument 'object' is not a list: %s", class(object)[1])
+  }
+
+  if (length(object) > 0) {
+    names <- names(object)
+    if (is.null(names)) {
+      stop("Argument 'object' must be a named list.")
+    } else if (!all(nzchar(names))) {
+      stop("Argument 'object' specifies globals with empty names.")
+    }
+  }
+
+  where <- attr(object, "where", exact = TRUE)
+  if (length(object) == 0 && is.null(where)) {
+    attr(object, "where") <- where <- list()
+  }
+  stop_if_not(is.list(where))
+
+  stop_if_not(
+    is.list(where),
+    length(where) == length(object),
+    length(names(where)) == length(names(object))
+  )
+
+  structure(object, class = c("Globals", class(object)))
+}
+
+#' @export
+as.Globals <- function(x, ...) UseMethod("as.Globals")
+
+#' @export
+as.Globals.default <- function(x, ...) {
+  stopf("Don't know how to coerce a %s to Globals", class(x)[1])
+}
+
+#' @export
+as.Globals.Globals <- function(x, ...) x
+
+#' @export
+as.Globals.list <- function(x, ...) {
+  if (length(x) > 0L) {
+    stop_if_not(!is.null(names(x)))
+  
+    ## Use the globals environments as the locals?
+    ## (with emptyenv() as the fallback)
+    where <- attr(x, "where", exact = TRUE)
+    if (is.null(where)) {
+      where <- lapply(x, FUN = environment_of)
+      names(where) <- names(x)
+      attr(x, "where") <- where
+    }
+  }
+  Globals(x, ...)
+}
+
+#' @export
+`names<-.Globals` <- function(x, value) {
+  x <- NextMethod()
+  where <- attr(x, "where", exact = TRUE)
+  names(where) <- names(x)
+  attr(x, "where") <- where
+  invisible(x)
+}
+
+#' @export
+`[.Globals` <- function(x, i) {
+  where <- attr(x, "where", exact = TRUE)
+  res <- NextMethod()
+  attr(res, "where") <- where[i]
+  class(res) <- class(x)
+
+  where <- attr(res, "where", exact = TRUE)
+  stop_if_not(
+    is.list(where),
+    length(where) == length(res),
+    length(names(where)) == length(names(res))
+  )
+
+  res
+}
+
+
+assign_Globals <- function(x, name, value) {
+  stop_if_not(is.character(name), !is.na(name), nchar(name) > 0L)
+  where <- attr(x, "where", exact = TRUE)
+  stop_if_not(!is.null(where))
+  
+  ## Remove an element?
+  if (is.null(value)) {
+    where[[name]] <- NULL
+  } else {
+    ## Value must be Globals object of length one
+    if (inherits(value, "Globals")) {
+      if (length(value) != 1) {
+        stopf("Cannot assign Globals object of length different from one: %s",
+             length(value))
+      }
+      where[[name]] <- attr(value, "where", exact = TRUE)[[1]]
+      value <- value[[1]]
+    } else {
+      where[[name]] <- environment_of(value)
+    }
+  }
+
+  attr(x, "where") <- where
+
+  ## Avoid calling this function recursively
+  class <- class(x)
+  class(x) <- NULL
+  x[[name]] <- value
+  class(x) <- class
+
+  invisible(x)
+}
+
+
+#' @export
+`[<-.Globals` <- function(x, names, value) {
+  stop_if_not(
+    length(names) == length(value),
+    is.character(names), !anyNA(names), all(nchar(names) > 0)
+  )
+
+  if (inherits(value, "Globals")) {
+    where <- attr(value, "where")
+  } else if (is.list(value)) {
+    where <- lapply(value, FUN = environment_of)
+  } else {
+    stopf("Unsupported class of 'value': %s", class(value)[1])
+  }
+  stop_if_not(length(where) == length(value))
+
+  x_where <- attr(x, "where", exact = TRUE)
+  stop_if_not(!is.null(x_where))
+
+  class <- class(x)
+  class(x) <- NULL
+  attr(x, "where") <- NULL
+  
+  for (kk in seq_along(value)) {
+    name <- names[kk]
+    value_kk <- value[[kk]]
+    if (is.null(value_kk)) {
+      x[name] <- list(NULL)
+    } else {
+      x[[name]] <- value_kk
+    }
+    x_where[[name]] <- where[[kk]]
+  }
+
+  stop_if_not(length(x_where) == length(x))
+
+  attr(x, "where") <- x_where
+  class(x) <- class
+
+  invisible(x)
+}
+
+
+#' @export
+`$<-.Globals` <- function(x, name, value) {
+  x <- assign_Globals(x, name = name, value = value)
+  invisible(x)
+}
+
+#' @export
+`[[<-.Globals` <- function(x, name, value) {
+  if (is.numeric(name)) {
+    idx <- as.integer(name)
+    names <- names(x)
+    if (idx < 1L || idx > length(names)) {
+      stop(sprintf("subscript out of bounds (index %d, but length is %d)",
+                   idx, length(names)))
+    }
+    name <- names[idx]
+  }
+  x <- assign_Globals(x, name = name, value = value)
+  invisible(x)
+}
+
+
+#' @export
+c.Globals <- function(x, ...) {
+  args <- list(...)
+
+  where <- attr(x, "where", exact = TRUE)
+  clazz <- class(x)
+  class(x) <- NULL
+
+  for (kk in seq_along(args)) {
+    g <- args[[kk]]
+    name <- names(args)[kk]
+
+    if (inherits(g, "Globals")) {
+      w <- attr(g, "where", exact = TRUE)
+    } else if (is.list(g)) {
+      ## Nothing to do?
+      if (length(g) == 0) next
+
+      names <- names(g)
+      stop_if_not(!is.null(names))
+      w <- lapply(g, FUN = environment_of)
+      names(w) <- names
+    } else {
+      if (is.null(name)) {
+        stopf("Can only append named objects to Globals list: %s", sQuote(mode(g)))
+      }
+      e <- environment_of(g)
+      g <- structure(list(g), names = name)
+      w <- structure(list(e), names = name)
+    }
+    where <- c(where, w)
+    x <- c(x, g)
+  }
+
+  attr(x, "where") <- where
+  class(x) <- clazz
+
+  stop_if_not(
+    length(where) == length(x),
+    all(names(where) == names(x))
+  )
+
+  x
+}
+
+#' @export
+unique.Globals <- function(x, ...) {
+  names <- names(x)
+  dups <- duplicated(names)
+  if (any(dups)) {
+    where <- attr(x, "where", exact = TRUE)
+    where <- where[!dups]
+    x <- x[!dups]
+    attr(x, "where") <- where
+
+    stop_if_not(
+      length(where) == length(x),
+      all(names(where) == names(x))
+    )
+  }
+
+  x
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/call_find_globals_with_dotdotdot.R"
+call_find_globals_with_dotdotdot <- function(FUN, expr, envir, dotdotdot = "error", trace = FALSE, debug = FALSE) {
+  if (trace) {
+    trace_msg <- trace_enter("call_find_globals_with_dotdotdot(dotdotdot = %s)", sQuote(dotdotdot))
+    on.exit(trace_exit(trace_msg))
+  }
+
+  ## Is there a need for global '...', '..1', '..2', etc.?
+  dotdotdots <- character(0L)
+  
+  globals <- withCallingHandlers({
+    oopts <- options(warn = 0L)
+    on.exit(options(oopts), add = TRUE)
+    FUN(expr, envir = envir, dotdotdot = dotdotdot, trace = trace)
+  }, warning = function(w) {
+    ## Warned about '...', '..1', '..2', etc.?
+    ## NOTE: The warning we're looking for is the one generated by
+    ## codetools::findGlobals().  That warning is _not_ translated,
+    ## meaning this approach should work as is as long as the message
+    ## is not modified by codetools itself.  If codetools ever changes
+    ## this such that the below string matching fails, then the package
+    ## tests (tests/dotdotdot.R) will detect that.  In other words,
+    ## such a change will not go unnoticed.  /HB 2017-03-08
+    msg <- w$message
+    pattern <- ".* ([.][.]([.]|[0-9]+)) may be used in an incorrect context.*"
+    if (grepl(pattern, msg, fixed = FALSE)) {
+      if (debug) mdebug("Warning message detected: %s", dQuote(trim(msg)))
+      if (dotdotdot %in% c("ignore", "return", "warning")) {
+        if (dotdotdot != "ignore") {
+          dotdotdots <<- c(dotdotdots, gsub(pattern, "\\1", msg))
+        }
+        if (dotdotdot != "warning") {
+          ## Consume / muffle warning
+          invokeRestart("muffleWarning")
+        }
+      } else if (dotdotdot == "error") {
+        e <- simpleError(msg, w$call)
+        stop(e)
+      }
+    }
+  })
+
+  if (trace) {
+    trace_printf("globals: [n=%d] %s\n", length(globals), commaq(globals))
+  }
+
+  if (length(dotdotdots) > 0L) {
+    dotdotdots <- unique(dotdotdots)
+    if (trace) {
+      trace_printf("dotdotdots: [n=%d] %s\n", length(dotdotdots), commaq(dotdotdots))
+    }
+    globals <- c(globals, dotdotdots)
+  }
+  
+  globals
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/cleanup.R"
+#' @export
+cleanup <- function(...) UseMethod("cleanup")
+
+#' Drop certain types of globals
+#'
+#' @param globals A Globals object.
+#' @param drop A character vector specifying what type of globals to drop.
+#' @param \ldots Not used
+#'
+#' @aliases cleanup
+#' @export
+cleanup.Globals <- function(globals, drop = c("missing", "base-packages", "nativesymbolinfo"), ...) {
+  where <- attr(globals, "where", exact = TRUE)
+
+  names <- names(globals)
+  keep <- rep(TRUE, times = length(globals))
+  names(keep) <- names
+
+  ## Drop non-found objects
+  drop_missing <- "missing" %in% drop
+
+  ## Drop objects that are part of one of the "base" packages
+  drop_base <- "base-packages" %in% drop
+
+  ## Drop objects that are primitive functions
+  drop_primitives <- "primitives" %in% drop
+
+  ## Drop objects that call .Internal()
+  drop_internals <- "internals" %in% drop
+
+  ## Drop objects that are of class NativeSymbolInfo used in calls
+  ## to .Call(), .Call.graphics(), .External(), .External2(), and
+  ## .External.graphics()
+  drop_native_symbol_info <- "nativesymbolinfo" %in% drop
+  
+  for (name in names) {
+    env <- where[[name]]
+
+    if (drop_missing && is.null(env)) {
+      keep[[name]] <- FALSE
+      next
+    }
+
+    ## Never drop globals that are not in package environments.
+    ## This will drop local copies of package objects, e.g.
+    ## myView <- utils::View and format.aspell <- utils:::format.aspell
+    if (is.environment(env) && !isPackageNamespace(env)) {
+      next
+    }
+
+    env_name <- environmentName(env)
+    env_name <- gsub("^package:", "", env_name)
+
+    ## Never drop a global that is copy of an exported package object but
+    ## has different name than the exported object.  This avoids dropping
+    ## local, renamed copies of package objects in a list, e.g.
+    ## globals <- globals::as.Globals(list(
+    ##   identity        = base::identity,
+    ##   my_identity     = base::identity,       ## should be kept
+    ##   print.aspell    = utils:::print.aspell, ## should be kept
+    ##   my_print.aspell = utils:::print.aspell  ## should be kept
+    ## ))
+    ## https://github.com/HenrikBengtsson/globals/issues/57
+
+    ## Is the global an exported package object?
+    is_exported <- exists(name, envir = asPkgEnvironment(env_name))
+
+    if (is_exported && drop_base && is_base_pkg(env_name)) {
+      keep[[name]] <- FALSE
+      next
+    }
+
+    global <- globals[[name]]
+
+    ## Example: base::rm()
+    if (is_exported && drop_primitives && is.primitive(global)) {
+      keep[[name]] <- FALSE
+      next
+    }
+
+    ## Example: base::quit()
+    if (is_exported && drop_internals && is_internal(global)) {
+      keep[[name]] <- FALSE
+      next
+    }
+    
+    ## Is the global a non-exported package object?
+    is_private <- !is_exported && !is.null(env) && exists(name, envir = env)
+
+    ## Example: base::.C_R_addTaskCallback
+    if ((is_exported || is_private) &&
+        drop_native_symbol_info && is_native_symbol_info(global)) {
+      keep[[name]] <- FALSE
+      next
+    }
+  }
+
+  if (!all(keep)) {
+    globals <- globals[keep]
+  }
+
+  globals
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/environment_of.R"
+# A safe version of base::environment() that returns emptyenv()
+# if NULL is passed, instead of the calling environment.
+# Related to https://github.com/HenrikBengtsson/globals/issues/79
+environment_of <- function(obj) {
+  if (is.null(obj)) return(emptyenv())
+  e <- environment(obj)
+  if (is.null(e)) return(emptyenv())
+  e
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/findGlobals.R"
+#' @param attributes If TRUE (default), attributes of `expr` are also searched.
+#' If FALSE, they are not.
+#' If a character vector, then attributes with matching names are searched.
+#' Note, the attributes of the attributes' elements are not searched, that is,
+#' attributes are not searched recursively.  Also, attributes are searched
+#' with `dotdotdot = "ignore"`.
+#'
+#' @param dotdotdot TBD.
+#'
+#' @param trace TBD.
+#'
+#' @return \code{findGlobals()} returns a character vector.
+#'
+#' @rdname globalsOf
+#' @export
+findGlobals <- function(expr, envir = parent.frame(), ...,
+                        attributes = TRUE,
+                        tweak = NULL,
+                        dotdotdot = c("warning", "error", "return", "ignore"),
+                        method = c("ordered", "conservative", "liberal", "dfs"),
+                        substitute = FALSE, unlist = TRUE, trace = FALSE) {
+  if (missing(method)) method <- method[1]                        
+  method <- match.arg(method, choices = c("ordered", "conservative", "liberal", "dfs"), several.ok = TRUE)
+  dotdotdot <- match.arg(dotdotdot, choices = c("warning", "error", "return", "ignore"))
+
+  if (substitute) expr <- substitute(expr)
+
+  if (trace) {
+    methods <- sprintf("'%s'", method)
+    if (length(method) > 1) methods <- sprintf("c(%s)", paste(methods, collapse = ", "))
+    trace_msg <- trace_enter("findGlobals(..., dotdotdot = '%s', method = %s, unlist = %s)", dotdotdot, methods, unlist)
+    on.exit(trace_exit(trace_msg))
+  }
+
+  debug <- isTRUE(getOption("globals.debug"))
+  if (debug) {
+    methods <- sprintf("'%s'", method)
+    if (length(method) > 1) methods <- sprintf("c(%s)", paste(methods, collapse = ", "))
+    mdebugf_push("findGlobals(..., dotdotdot = '%s', method = %s, unlist = %s) ...", dotdotdot, methods, unlist)
+    on.exit(mdebugf_pop("findGlobals(..., dotdotdot = '%s', method = %s, unlist = %s) ... done", dotdotdot, methods, unlist), add = TRUE)
+  }
+
+  if (length(method) > 1) {
+    if (!unlist) {
+      stop("Argument 'unlist' must be TRUE if more than one 'method' is specified: ", commaq(method))
+    }
+    if (is.function(tweak)) {
+      if (debug) mdebug("tweaking expression using function")
+      expr <- tweak(expr)
+    }
+    globals <- list()
+    for (mtd in method) {
+      globals[[mtd]] <- findGlobals(
+        expr, substitute = FALSE, envir = envir, ...,
+        attributes = attributes, tweak = NULL,
+        dotdotdot = dotdotdot, method = mtd,
+        unlist = TRUE, trace = trace
+      )
+    }
+
+    globals_all <- unlist(globals, use.names = FALSE)
+    globals_all <- globals_all[!duplicated(globals_all)]
+
+    if (debug) {
+      mdebug("Globals found by per method:")
+      w <- max(nchar(method)) + 2L
+      for (mtd in method) {
+        names <- globals[[mtd]]
+        delta <- setdiff(globals_all, names)
+        delta <- if (length(delta) == 0) "<none>" else commaq(delta)
+        mdebugf("%*s: %s [delta: %s]", w, sQuote(mtd), commaq(names), delta)
+      }
+    }
+
+    return(globals_all)
+  } ## if (length(method) > 1)
+
+  if (is.logical(attributes)) {
+    stop_if_not(length(attributes) == 1L, !is.na(attributes))
+    if (!attributes) attributes <- character(0L)
+  } else {
+    stop_if_not(is.character(attributes), !anyNA(attributes))
+  }
+  
+  if (is.list(expr)) {
+    if (debug) mdebugf("expr: <a list of length %d>", .length(expr))
+
+    ## NOTE: Do *not* look for types that we are interested in, but instead
+    ## look for types that we are *not* interested in.  The reason for this is that
+    ## in future versions of R there might be new types added that may contain
+    ## globals and with this approach those types will also be scanned.
+    basicTypes <- c("logical", "integer", "double", "complex", "character",
+                    "raw", "NULL")
+
+    ## Skip elements in 'expr' of basic types that cannot contain globals
+    types <- unlist(list_apply(expr, FUN = typeof), use.names = FALSE)
+    keep <- which(!(types %in% basicTypes))
+
+    ## Early stopping?
+    if (length(keep) == 0) {
+      if (debug) mdebug("globals found: [0] <none>")
+      return(character(0L))
+    }
+
+    globals <- list_apply(expr, subset = keep, FUN = findGlobals, envir = envir,
+                      attributes = attributes, ...,
+                      tweak = tweak, dotdotdot = dotdotdot,
+                      method = method,
+                      substitute = FALSE, unlist = FALSE,
+                      trace = trace)
+    
+    keep <- types <- NULL ## Not needed anymore
+    
+    if (debug) mdebugf("preliminary globals found: [%d] %s",
+                    length(globals), hpaste(sQuote(names(globals))))
+
+    if (unlist) {
+      globals <- unlist(globals, use.names = FALSE)
+      if (length(globals) > 1L) globals <- unique(globals)
+      ## Move any ..., ..1, ..2, etc. to the very end
+      idxs <- grep("^[.][.]([.]|[0-9]+)$", globals)
+      if (length(idxs) > 0L) globals <- c(globals[-idxs], globals[idxs])
+    }
+
+    if (debug) mdebugf("globals found: [%d] %s",
+                    length(globals), hpaste(sQuote(globals)))
+    return(globals)
+  }
+
+  if (is.function(tweak)) {
+    if (debug) mdebug("tweaking expression using function")
+    expr <- tweak(expr)
+  }
+
+  if (method == "dfs") {
+    globals <- findGlobalsDFS(expr)
+  } else {
+    if (hasCodetoolsBug16()) {
+      if (debug) mdebug("workaround 'codetools' bug #16")
+      expr <- walkAST(expr, call = tweakCodetoolsBug16)
+    }
+
+    if (is.expression(expr)) {
+      return(findGlobals(expr[[1]], substitute = substitute, envir = envir,
+                         attributes = attributes, tweak = tweak, ...,
+                         dotdotdot = dotdotdot, method = method,
+                         unlist = unlist, trace = trace))
+    }
+
+    if (method == "ordered") {
+      find_globals_t <- find_globals_ordered
+    } else if (method == "conservative") {
+      find_globals_t <- find_globals_conservative
+    } else if (method == "liberal") {
+      find_globals_t <- find_globals_liberal
+    }
+  
+    globals <- call_find_globals_with_dotdotdot(find_globals_t, expr = expr, envir = envir, dotdotdot = dotdotdot, trace = trace, debug = debug)
+    idx <- which(globals == "codetools.bugfix16:::$<-")
+    if (length(idx) > 0) {
+      globals[idx] <- "$<-"
+      globals <- unique(globals)
+    }
+  } ## if (method == ...)
+
+  ## Search attributes?
+  if (length(attributes) > 0) {
+    attrs <- attributes(expr)
+    if (is.character(attributes)) {
+      attrs <- attrs[names(attrs) %in% attributes]
+    }
+
+    ## Attributes to be searched, if any
+    if (length(attrs) > 0) {
+      if (debug) mdebug("searching attributes")
+      attrs_globals <- list_apply(attrs, FUN = findGlobals, envir = envir,
+                                  ## Don't look for attributes recursively
+                                  attributes = FALSE,
+                                  tweak = tweak,
+                                  ...,
+                                  ## Don't complain about '...', '..1', etc.
+                                  dotdotdot = "ignore",
+                                  method = method,
+                                  substitute = FALSE, unlist = FALSE,
+                                  trace = trace)
+      if (unlist) attrs_globals <- unlist(attrs_globals, use.names = FALSE)
+      if (length(attrs_globals) > 1L) attrs_globals <- unique(attrs_globals)
+      if (debug) mdebugf("globals found in attributes: [%d] %s",
+                      length(attrs_globals), hpaste(sQuote(attrs_globals)))
+      globals <- unique(c(globals, attrs_globals))
+    }
+  }
+  
+  if (debug) mdebugf("globals found: [%d] %s", length(globals), hpaste(sQuote(globals)))
+
+  globals
+}
+
+
+## Utility functions adopted from codetools:::dropMissing()
+## and codetools:::collectUsageFun()
+drop_missing_formals <- function(x) {
+  nx <- length(x)
+  ix <- logical(length = nx)
+  for (i in seq_len(nx)) {
+    tmp <- x[[i]]
+    if (!missing(tmp)) ix[i] <- TRUE
+  }
+  x[ix]
+}
+
+#' @importFrom codetools walkCode findLocalsList
+collect_usage_function <- function(fun, name, w, trace = FALSE) {
+  if (trace) {
+    trace_msg <- trace_enter("collect_usage_function()")
+    on.exit(trace_exit(trace_msg))
+  }
+  
+  formals <- formals(fun)
+  body <- body(fun)
+
+  w$name <- c(w$name, name)
+  parnames <- names(formals)
+  if (trace) {
+    trace_printf("parnames: [n=%d] %s\n", length(parnames), commaq(parnames))
+  }
+
+  formals_clean <- drop_missing_formals(formals)
+#  locals <- findLocalsList(c(list(body), formals_clean))
+  locals <- findLocalsList(formals_clean)
+  
+  if (trace) {
+    trace_printf("formals_clean: [n=%d] %s\n", length(formals_clean), commaq(formals_clean))
+    trace_printf("locals: [n=%d] %s\n", length(locals), commaq(locals))
+  }
+
+  ## Hardcode locals?
+  hardcoded_locals <- c(parnames, locals)
+  if (length(hardcoded_locals) > 0) {
+    if (trace) trace_printf("Add hardcoded local variables %s", commaq(hardcoded_locals))
+    w$env <- new.env(hash = TRUE, parent = w$env)
+    for (n in hardcoded_locals) assign(n, TRUE, w$env)
+  }
+
+  if (trace) {
+    trace_printf("hardcoded locals: [n=%d] %s\n", length(w$env), commaq(names(w$env)))
+  }
+
+  for (a in formals_clean) {
+    if (trace) trace_enter("walkCode(%s)", sQuote(a))
+    walkCode(a, w)
+    if (trace) trace_exit("walkCode(%s)", sQuote(a))
+  }
+
+  if (trace) trace_enter("walkCode(body)")
+  res <- walkCode(body, w)
+  if (trace) trace_exit("walkCode(body)")
+  
+  res
+}
+
+
+inject_tracer_to_function <- function(fcn, name) {
+  b <- body(fcn)
+  f <- formals(fcn)
+  args <- setdiff(names(f), c("w", "..."))
+  if (length(args) > 0L) {
+    args <- grep("^[.][.][0-9]+$", args, invert = TRUE, value = TRUE)
+  }
+  title <- sprintf("%s()", name)
+  b <- bquote({
+    ## Import private functions
+    ns <- getNamespace("globals")
+    trace_str <- get("trace_str", envir = ns, mode = "function")
+    trace_exit <- get("trace_exit", envir = ns, mode = "function")
+    trace_printf <- get("trace_printf", envir = ns, mode = "function")
+    trace_print <- get("trace_print", envir = ns, mode = "function")
+    
+    trace_msg <- trace_enter("%s", .(title))
+    trace_indent <- attr(trace_msg, "indent")
+    if (length(.(args)) > 0) trace_str(mget(.(args)), indent = trace_indent)
+    if (!exists("w", mode = "list")) {
+      trace_exit(trace_msg)
+      return()
+    }
+    env <- environment(w$enterLocal)
+    n <- length(env$name)
+    value <- .(b)
+    nnew <- (length(env$name) - n)
+    if (nnew) {
+      trace_printf("variables:\n", indent = trace_indent)
+      trace_print(data.frame(
+        name  = env$name,
+        class = env$class,
+        added = c(rep(FALSE, times = n), rep(TRUE, times = nnew)),
+        stringsAsFactors = FALSE
+      ), indent = trace_indent)
+    }
+    trace_printf("result: ", indent = trace_indent)
+    trace_str(value, indent = trace_indent)
+    trace_exit(trace_msg)
+    value
+  })
+  body(fcn) <- b
+  fcn
+}
+
+inject_tracer_to_walker <- function(w) {
+  if (is.null(w$startCollectLocals)) {
+    w$startCollectLocals <- function(parnames, locals, ...) { NULL }
+  }
+  if (is.null(w$finishCollectLocals)) {
+    w$finishCollectLocals <- function(w, ...) { NULL }
+  }
+  if (is.null(w$enterInternal)) {
+    w$enterInternal <- function(type, v, e, ...) { NULL }
+  }
+  
+  for (key in names(w)) {
+    fcn <- w[[key]] 
+    if (!is.function(fcn)) next
+#    fcn <- inject_tracer_to_function(fcn, key)
+    w[[key]] <- fcn
+  }
+  
+  w
+}
+
+
+#' @importFrom codetools makeUsageCollector walkCode
+make_usage_collector <- local({
+  ## WORKAROUND: Avoid calling codetools::collectUsageCall() if it hits the
+  ## https://bugs.r-project.org/bugzilla/show_bug.cgi?id=17935 bug in the
+  ## stats:::`[.formula` function
+  ## See also: https://github.com/HenrikBengtsson/globals/issues/64
+  if (getRversion() <= "4.0.3" || is.null(ver <- R.version$`svn rev`) ||
+      is.na(ver <- as.integer(ver)) || ver < 79355) {
+    ## Local copy of codetools:::collectUsageCall()
+    .collectUsageCall <- NULL
+
+    collectUsageCall <- function(e, w) {
+      e1 <- e[[1]]
+      if (is.symbol(e1) && inherits(e, "formula") && is.null(e[[2]])) {
+        ## From codetools:::collectUsageCall()
+        fn <- as.character(e1)
+        if (w$isLocal(fn, w))  {
+           w$enterLocal("function", fn, e, w)
+        } else {
+           w$enterGlobal("function", fn, e, w)
+        }
+      } else {
+        .collectUsageCall(e, w)
+      }
+    }
+    
+    function(...) {
+      w <- makeUsageCollector(...)
+      w$env <- new.env(parent = w$env)
+      if (is.function(w$call)) {
+        ## Memoize? (to avoid importing a private 'codetools' function)
+        if (is.null(.collectUsageCall)) .collectUsageCall <<- w$call
+        ## Patch
+        w$call <- collectUsageCall
+      }
+      w
+    }
+  } else {
+    function(...) {
+      w <- makeUsageCollector(...)
+      w$env <- new.env(hash = TRUE, parent = w$env)
+      w
+    }
+  }
+})
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/findGlobalsDFS.R"
+dframe <- function(name = NA_character_, bound = character(0L), unbound = character(0L), type = NA_character_, comment = NA_character_) {
+  res <- data.frame(name = name, bound = NA, unbound = NA, type = type, comment = comment)
+  bound <- unique(bound)
+  unbound <- unique(unbound)
+  stopifnot(is.character(bound))
+  stopifnot(is.character(unbound))
+  res[[1, "bound"]] <- list(bound)
+  res[[1, "unbound"]] <- list(unbound)
+  res
+} ## dframe()
+
+
+findGlobals_dfs_symbol <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_symbol() ...")
+    mprint(expr)
+    mdebugf("typeof: %s, class: %s", typeof(expr), class(expr)[1])
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_symbol() ... done")
+    })
+  }
+
+  name <- as.character(expr)
+  if (nzchar(name)) {
+    globals <- dframe(name = name, unbound = name, type = "symbol", comment = "symbol")
+  } else {
+    globals <- dframe(name = "<missing>", type = "symbol", comment = "symbol")
+  }
+
+  globals
+}
+
+findGlobals_dfs_atomic <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_atomic() ...")
+    mprint(expr)
+    mdebugf("typeof: %s, class: %s", typeof(expr), class(expr)[1])
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_atomic() ... done")
+    })
+  }
+
+  name <- as.character(expr)
+  typeof <- typeof(expr)
+
+  if (typeof %in% c("logical", "integer", "double", "complex", "character", "raw", "NULL")) {
+    if (debug) mdebugf("Skipping because typeof = %s", sQuote(typeof))
+    ## Basic types that cannot contain unbound variables
+    if (inherits(expr, "srcref")) {
+      name <- "<srcref>"
+    } else if (length(name) != 1L) {
+      name <- NA_character_
+    }
+    globals <- dframe(name = name, type = "constant", comment = "atomic")
+  } else {
+    bound <- unbound <- character(0L)
+    if (grepl("^[[:alpha:]]", name, ignore.case = TRUE)) {
+      bound <- name
+      unbound <- name
+    }
+    globals <- dframe(name = name, bound = bound, unbound = unbound, type = "constant", comment = "atomic")
+  }
+  globals
+}
+
+findGlobals_dfs_pairlist <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_pairlist() ...")
+    mprint(expr)
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_pairlist() ... done")
+    })
+  }
+  n <- length(expr)
+  if (n == 0) return(NULL)
+  globals <- list()
+  for (name in names(expr)) {
+    globals[[name]] <- dframe(name = name, type = typeof(expr[[name]]), comment = "pairlist element")
+    globals[[sprintf("%s-formals", name)]] <- findGlobals_dfs(expr[[name]], debug = debug)
+  }
+  globals <- do.call(rbind, args = globals)
+  globals
+}
+
+findGlobals_dfs_call <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_call() ...")
+    mprint(expr)
+    mdebugf("typeof: %s, class: %s", typeof(expr), class(expr)[1])
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_call() ... done")
+    })
+  }
+  n <- length(expr)
+  globals <- list()
+  
+  op <- expr[[1]]
+  typeof <- typeof(op)
+  if (debug) mstr(list(op = op, typeof = typeof, length = length(op)))
+  
+  if (typeof %in% c("builtin", "closure")) {
+    if (debug) mdebug_push("Function call via %s ...", typeof)
+    globals <- list()
+    for (kk in seq_len(n)) {
+      globals[[kk]] <- findGlobals_dfs(expr[[kk]], debug = debug)
+    }
+    if (debug) mdebug_pop("Function call via %s ... done", typeof)
+  } else if (typeof == "symbol" && (as.character(op) %in% c("for", "function"))) {
+    if (as.character(op) == "for") {
+      if (debug) mdebug_push("For loop ...")
+      globals[[1]] <- dframe(unbound = "for", type = "for-loop", comment = "for-loop")
+      globals_iter <- findGlobals_dfs(expr[[2]], debug = debug)
+      globals_iter[["bound"]] <- globals_iter[["unbound"]]
+      globals_iter[["unbound"]] <- list(character(0L))
+      globals_iter[["comment"]] <- "for-loop iterator"
+      globals[[2]] <- globals_iter
+      globals_args <- findGlobals_dfs(expr[[3]], debug = debug)
+      globals_args[["comment"]] <- "for-loop arguments"
+      globals[[3]] <- globals_args
+      globals_body <- findGlobals_dfs(expr[[4]], debug = debug)
+      globals_body[["comment"]] <- "for-loop body"
+      globals[[4]] <- globals_body
+      if (debug) mdebug_pop("For loop ... done")
+    } else if (as.character(op) == "function") {
+      if (debug) mdebug_push("Function call via function ...")
+      globals[[1]] <- dframe(type = "closure", comment = "function definition")
+      stopifnot(n >= 3L)
+  
+      if (debug) mdebugf("Function definition:")
+  
+      ## Arguments
+      globals_args <- findGlobals_dfs(expr[[2]], debug = debug)
+      if (debug) {
+        mdebugf("Function arguments:")
+        mprint(globals_args)
+      }
+      globals_args[["comment"]] <- "arguments"
+      name_args <- globals_args[["name"]]
+      bound_args <- unlist(globals_args[["bound"]])
+      unbound_args <- unlist(globals_args[["unbound"]])
+  
+      ## Body
+      globals_body <- findGlobals_dfs(expr[[3]], debug = debug)
+      if (debug) {
+        mdebugf("Function body:")
+        mprint(globals_body)
+      }
+      globals_body[["comment"]] <- "body"
+      bound_body <- unlist(globals_body[["bound"]])
+      unbound_body <- unlist(globals_body[["unbound"]])
+      unbound_body <- setdiff(unbound_body, name_args)
+      globals_body[["bound"]] <- list(bound_body)
+      globals_body[["unbound"]] <- list(unbound_body)
+      if (debug) {
+        mdebugf("globals_body:")
+        mprint(globals_body)
+      }
+  
+      globals_args[["bound"]] <- list(bound_args)
+      globals_args[["unbound"]] <- list(setdiff(unbound_args, bound_args))
+      if (debug) {
+        mdebugf("globals_args:")
+        mprint(globals_args)
+      }
+  
+      ## Consolidate
+      globals[[2]] <- globals_args
+      globals[[3]] <- globals_body
+      if (debug) mdebug_pop("Function call via function ... done")
+    }
+  } else {
+    if (typeof %in% c("call", "language")) {
+      op_name <- as.character(op[[1]])
+      name <- NA_character_
+    } else {
+      op_name <- character(0L)
+      name <- as.character(op)
+    }  
+
+    if (debug) {
+      mdebug_push("Function call in other ways ...")
+      mdebugf("n = %d", n)
+    }
+    if (n == 1) {
+      globals[[1]] <- findGlobals_dfs(op, debug = debug)
+    } else if (n >= 2) {
+      if (is.call(op)) {
+        if (debug) mdebug_push("Function call whose function is a call ...")
+        globals[[1]] <- findGlobals_dfs_call(op, debug = debug)
+        if (debug) mdebug_pop("Function call whose function is a call ... done")
+      } else {
+        if (is.na(name)) name <- character(0L)
+        globals[[1]] <- dframe(name = "function", unbound = c(name, op_name), type = "function", comment = "function call")
+      }
+      if (debug) {
+        mdebug("---------------------------------")
+        mprint(globals)
+        mdebug("---------------------------------")
+      }
+      if (name %in% c("::", ":::")) {
+        if (debug) mdebugf("<pkg>%s<obj>", name)
+      } else {
+        for (kk in 2:n) globals[[kk]] <- findGlobals_dfs(expr[[kk]], debug = debug)
+        if (name %in% c("$", "@")) {
+          if (debug) mdebugf("LHS%sRHS", name)
+          ## LHS$RHS, LHS@RHS
+          globals_lhs <- globals[[2]]
+          globals_rhs <- globals[[3]]
+          rhs <- expr[[3]]
+          if (is.symbol(rhs)) {
+            globals_rhs[["unbound"]] <- list(character(0L))
+            globals[[3]] <- globals_rhs
+          }
+        } else if (name %in% c("=", "<-", "<<-")) {
+          if (debug) mdebugf("LHS %s RHS", name)
+          ## LHS <- RHS
+          globals_op  <- globals[[1]]  ## e.g. `=`, `<-`, `<<-`
+          globals_lhs <- globals[[2]]
+          globals_rhs <- globals[[3]]
+
+          lhs <- expr[[2]]
+          if (length(lhs) >= 2) {
+            ## From the R Language Definition, we have that:
+            ##
+            ##   names(x) <- c("a", "b")
+            ##
+            ## is equivalent to:
+            ##
+            ## `*tmp*` <- x
+            ## x <- "names<-"(`*tmp*`, value=c("a","b"))
+            ## rm(`*tmp*`)
+            ##
+            ## We also have that:
+            ##
+            ##   names(x)[3] <- "Three"
+            ##
+            ## is equivalent to:
+            ## 
+            ## `*tmp*` <- x
+            ## x <- "names<-"(`*tmp*`, value="[<-"(names(`*tmp*`), 3, value="Three"))
+            ## rm(`*tmp*`)
+            ##
+            ## One way to confirm that the R engine transpiles the original
+            ## expression this way is to check which symbols the byte
+            ## compiler produces, e.g.
+            ##
+            ##   expr <- quote(names(x)[2] <- "b")
+            ##   bytecode <- compiler::compile(expr)
+            ##   utils::capture.output(file = nullfile(), {
+            ##     parts <- compiler::disassemble(bytecode)[[3]]
+            ##   })
+            ##   is_symbol <- vapply(parts, FUN.VALUE = FALSE, FUN = is.symbol)
+            ##   symbols <- parts[is_symbol]
+            ##   str(symbols)
+            ##   #> List of 4
+            ##   #>  $ : symbol x
+            ##   #>  $ : symbol names
+            ##   #>  $ : symbol names<-
+            ##   #>  $ : symbol *vtmp*
+            ##
+            if (debug) mdebugf_push("Replacement function ...")
+            ## Cases:
+            ##
+            ##  1. a[1] <- 0           => `[<-`
+            ##  2. names(a) <- "x"     => `names<-`
+            ##  3. names(a)[1] <- "x"  => `[<-`, `names<-`
+            ##
+            
+            if (name == "=") name <- "<-"
+            rhs <- expr[[3]]
+            
+            if (debug) {
+              mdebugf("LHS: [n=%d] %s", length(lhs), commaq(as.character(lhs)))
+              mprint(globals_lhs)
+              mdebugf("RHS: [n=%d] %s", length(rhs), commaq(as.character(rhs)))
+              mprint(globals_rhs)
+            }
+
+            ## We don't want the last element, e.g. `1`, `a`
+            lhs_fcns <- lhs[-length(lhs)]
+            if (debug) {
+              mdebug("Possible functions to become replacement functions:")
+              mstr(as.list(lhs_fcns))
+            }
+            
+            if (length(lhs_fcns) == 1L) {
+              ## names(x) <- ...   => `names<-`
+              lhs_fcns <- lhs_fcns[[1]]
+            } else if (length(lhs_fcns) == 2L) {
+              ## x[1] <- ...
+              ## names(x)[1] <- ...
+              ## base::names(x)[1] <- ...
+              first <- lhs_fcns[[1]]  ## `[`, `[[`, `$`, `@`
+              second <- lhs_fcns[[2]] ## `x`, `names(x)`, `base::names(x)`
+              if (is.call(second)) {  
+                ## names(x)[1] <- ...
+                ## base::names(x)[1] <- ...
+                call <- second
+                if (length(call[[1]]) == 1L) {
+                  ## names(x)[1] <- ...
+                  ## => keep lhs_fcns == lhs_fcns[1:2]
+                } else if (length(call[[1]]) == 3L) {
+                  ## base::names(x)[1] <- ...
+                  ## => drop lhs_fcns[2]
+                  lhs_fcns <- lhs_fcns[-2]  ## `[`
+                }
+              } else {
+                ## x[1] <- 1
+                lhs_fcns <- lhs_fcns[-2]  ## `[`
+              }
+            }
+
+            if (debug) {
+              mdebug("Functions to become replacement functions:")
+              mstr(as.list(lhs_fcns))
+            }
+            
+            fcns <- vapply(lhs_fcns, FUN.VALUE = NA_character_, FUN = function(x) { as.character(as.list(x)[[1]]) })
+            repl_fcns <- sprintf("%s%s", fcns, name)
+            fcns <- fcns[1]
+            
+            if (debug) {
+              mdebugf("Replacement function and arguments: [n=%d] `%s`", length(fcns), commaq(fcns))
+              mdebugf("Replacement function(s): [n=%d] `%s`", length(repl_fcns), commaq(repl_fcns))
+            }
+            globals_op[["unbound"]] <- list(repl_fcns)
+            globals_lhs[["unbound"]] <- list(setdiff(unlist(globals_lhs[["unbound"]]), fcns))
+            globals[[1]] <- globals_op
+            globals[[2]] <- globals_lhs
+            if (debug) mdebugf_pop("Replacement function ... done")
+          }
+
+          name_lhs <- globals_lhs[["name"]]
+          bound_lhs <- unlist(globals_lhs[["bound"]])
+          unbound_lhs <- unlist(globals_lhs[["unbound"]])
+          
+          bound_rhs <- unlist(globals_rhs[["bound"]])
+          unbound_rhs <- unlist(globals_rhs[["unbound"]])
+
+          ## Example a <- a + 1
+          if (name_lhs %in% unbound_rhs) {
+          } else {
+            bound_lhs <- unique(c(name_lhs, bound_lhs))
+            unbound_lhs <- setdiff(unbound_lhs, bound_lhs)
+          }
+          globals_lhs[["bound"]] <- list(bound_lhs)
+          globals_lhs[["unbound"]] <- list(unbound_lhs)
+          
+          globals[[2]] <- globals_lhs
+        }
+      }
+    } else {
+    } ## if (n >= 2)
+    if (debug) mdebug_pop("Function call in other ways ... done")
+  }
+
+  if (length(globals) == 1) {
+    globals <- globals[[1]]
+  } else {
+    if (debug) {
+      mprint(globals)
+      mdebugf_push("Consolidate ...")
+      mprint(expr)
+    }
+    
+    bound <- unbound <- character(0L)
+    for (kk in seq_along(globals)) {
+      globals_kk <- globals[[kk]]
+      bound_kk <- unlist(globals_kk[["bound"]])
+      unbound_kk <- unlist(globals_kk[["unbound"]])
+      ## Bound previously?
+      unbound_kk <- setdiff(unbound_kk, bound)
+      
+      bound <- unique(c(bound, bound_kk))
+      unbound <- unique(c(unbound, unbound_kk))
+    }
+    name <- NA_character_
+    globals <- dframe(name = name, bound = bound, unbound = unbound, type = "language", comment = "consolidated")
+    if (debug) {
+      mdebugf_pop("Consolidate ... done")
+    }
+  }
+  
+  globals
+}
+
+
+findGlobals_dfs_environment <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_environment() ...")
+    mprint(expr)
+    mdebugf("typeof: %s, class: %s", typeof(expr), class(expr)[1])
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_environment() ... done")
+    })
+  }
+  
+  ## NOTE: Do *not* look for types that we are interested in, but instead
+  ## look for types that we are *not* interested.  The reason for this is that
+  ## in future versions of R there might be new types added that may contain
+  ## globals and with this approach those types will also be scanned.
+  basicTypes <- c("logical", "integer", "double", "complex", "character",
+                  "raw", "NULL")
+
+  ## Skip elements in 'expr' of basic types that cannot contain globals
+
+  ## FIXME: The below can lead to infinite, recursive calls /HB 2025-04-27
+  globals <- dframe(type = "environment", comment = "environment")
+  return(globals)
+  
+  types <- unlist(list_apply(expr, FUN = typeof), use.names = TRUE)
+  keep <- names(types)[!(types %in% basicTypes)]
+
+  ## Early stopping?
+  if (length(keep) == 0) {
+    if (debug) mdebug("globals found: [0] <none>")
+    globals <- dframe(type = "environment", comment = "environment")
+  } else {
+    ## FIXME: This can lead to infinite recursive calls /HB 2025-04-27
+    if (FALSE) {
+      globals <- list_apply(expr, subset = keep, FUN = findGlobals_dfs, ..., debug = debug)
+      globals <- do.call(rbind, args = globals)
+    }
+    globals <- dframe(type = "environment", comment = "environment")
+  }
+  globals
+} 
+
+
+findGlobals_dfs_expression <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_expression() ...")
+    mprint(expr)
+    mdebugf("typeof: %s, class: %s", typeof(expr), class(expr)[1])
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_expression() ... done")
+    })
+  }
+  
+  ## NOTE: Do *not* look for types that we are interested in, but instead
+  ## look for types that we are *not* interested.  The reason for this is that
+  ## in future versions of R there might be new types added that may contain
+  ## globals and with this approach those types will also be scanned.
+  basicTypes <- c("logical", "integer", "double", "complex", "character",
+                  "raw", "NULL")
+
+  ## Skip elements in 'expr' of basic types that cannot contain globals
+  types <- unlist(list_apply(expr, FUN = typeof), use.names = FALSE)
+  keep <- which(!(types %in% basicTypes))
+
+  ## Early stopping?
+  if (length(keep) == 0) {
+    if (debug) mdebug("globals found: [0] <none>")
+    globals <- dframe(type = "expression", comment = "expression")
+  } else {
+    globals <- list_apply(expr, subset = keep, FUN = findGlobals_dfs, ..., debug = debug)
+    globals <- do.call(rbind, args = globals)
+  }
+  globals
+} 
+
+
+findGlobals_dfs_function <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_function() ...")
+    mprint(expr)
+    mdebugf("typeof: %s, class: %s", typeof(expr), class(expr)[1])
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_function() ... done")
+    })
+  }
+
+  args <- formals(expr)
+  nargs <- length(args)
+  arg_names <- names(args)
+  if (is.null(arg_names)) {
+    arg_names <- character(0L)
+  }
+
+  globals_arg_names <- dframe(bound = arg_names, type = "environment", comment = "environment")
+  globals_args <- findGlobals_dfs(args, ..., debug = debug)
+  globals_body <- findGlobals_dfs(body(expr), ..., debug = debug)
+
+  ## Consolidate
+  bound_arg_names <- unlist(globals_arg_names[["bound"]])
+  unbound_arg_names <- unlist(globals_arg_names[["unbound"]])
+
+  bound_args <- unlist(globals_args[["bound"]])
+  unbound_args <- unlist(globals_args[["unbound"]])
+
+  bound_body <- unlist(globals_body[["bound"]])
+  unbound_body <- unlist(globals_body[["unbound"]])
+
+  ## Variables in the formals or the body are not unbound, if
+  ## they are arguments of the function
+  unbound_args <- setdiff(unbound_args, bound_arg_names)
+  unbound_body <- setdiff(unbound_body, bound_arg_names)
+  
+  if ("..." %in% bound_arg_names) {
+    unbound_args <- grep("^[.][.][[:digit:]]+$", unbound_args, invert = TRUE, value = TRUE)
+    unbound_body <- grep("^[.][.][[:digit:]]+$", unbound_body, invert = TRUE, value = TRUE)
+  }
+
+  ## Unbound variables may exist in the formals and the body
+  unbound <- unique(c(unbound_arg_names, unbound_args, unbound_body))
+
+  globals <- dframe(unbound = unbound, type = "function", comment = "consolidated")
+
+  globals
+}
+
+
+findGlobals_dfs_object <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs_object() ...")
+    mprint(expr)
+    mdebugf("typeof: %s, class: %s", typeof(expr), class(expr)[1])
+    on.exit({
+      mprint(globals)
+      mdebugf_pop("findGlobals_dfs_object() ... done")
+    })
+  }
+  ## FIXME: Should we search for globals in 'object's?
+  globals <- dframe(type = typeof(expr), comment = typeof(expr))
+  globals
+}
+
+
+findGlobals_dfs <- function(expr, ..., debug = FALSE) {
+  if (debug) {
+    mdebugf_push("findGlobals_dfs() ...")
+    mprint(expr)
+    on.exit({
+      mdebugf_pop("findGlobals_dfs() ... done")
+    })
+  }
+
+  if (is.null(expr)) {
+    globals <- dframe(type = "NULL", comment = "empty")
+  } else if (is.symbol(expr)) {
+    globals <- findGlobals_dfs_symbol(expr, debug = debug)
+  } else if (is.atomic(expr)) {
+    globals <- findGlobals_dfs_atomic(expr, debug = debug)
+  } else if (is.call(expr)) {
+    globals <- findGlobals_dfs_call(expr, debug = debug)
+  } else if (is.pairlist(expr)) {
+    globals <- findGlobals_dfs_pairlist(expr, debug = debug)
+  } else if (is.environment(expr)) {
+    globals <- findGlobals_dfs_environment(expr, debug = debug)
+  } else if (is.expression(expr)) {
+    globals <- findGlobals_dfs_expression(expr, debug = debug)
+  } else if (is.function(expr)) {
+    globals <- findGlobals_dfs_function(expr, debug = debug)
+  } else if (is.list(expr)) {
+    names <- findGlobals(expr, method = "dfs", debug = debug)
+    globals <- dframe(unbound = names, type = "list", comment = "list")
+  } else if (typeof(expr) %in% c("object", "S4")) {
+    globals <- findGlobals_dfs_object(expr, debug = debug)
+  } else if (typeof(expr) %in% c("externalptr")) {
+    globals <- dframe(type = "externalptr", comment = "externalptr")
+  } else {
+    mprint(expr)
+    mstr(expr)
+    stop(sprintf("Do not know how to identify globals for an object of type '%s' and class '%s'", typeof(expr), class(expr)[1]))
+  }
+
+  globals
+} ## findGlobals_dfs()
+
+
+findGlobalsDFS <- function(expr, ..., debug = FALSE) {
+  data <- findGlobals_dfs(expr, debug = debug)
+  globals <- unlist(data[["unbound"]])
+
+  ## FIXME: Should never get NA_character_:s here, but just in case ...
+  isNA <- is.na(globals)
+  if (any(isNA)) globals <- globals[!isNA]
+
+  globals
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/find_globals_conservative.R"
+## This function is equivalent to:
+##    fun <- as_function(expr, envir = envir, ...)
+##    codetools::findGlobals(fun, merge = TRUE)
+## but we expand it here to make it more explicit
+## what is going on.
+#' @importFrom codetools findLocalsList walkCode
+find_globals_conservative <- function(expr, envir, dotdotdot, ..., trace = FALSE) {
+  objs <- character()
+
+  enter <- function(type, v, e, w) {
+    objs <<- c(objs, v)
+  }
+
+  if (is.function(expr)) {
+    if (typeof(expr) != "closure") return(character(0L)) # e.g. `<-`
+    fun <- expr
+    w <- make_usage_collector(fun, name = "<anonymous>", enterGlobal = enter)
+    if (trace) w <- inject_tracer_to_walker(w)
+    collect_usage_function(fun, name = "<anonymous>", w, trace = trace)
+  } else if (is.call(expr) && is.function(expr[[1]])) {
+    ## AD HOC: Fixes https://github.com/HenrikBengtsson/globals/issues/60
+    for (e in list(expr[[1]], expr[-1])) {
+      globals <- find_globals_conservative(expr = e, envir = envir, dotdotdot = dotdotdot, ..., trace = trace)
+      if (length(globals) > 0) objs <- c(objs, globals)
+    }
+  } else {
+    ## From codetools::findGlobals():
+    fun <- as_function(expr, envir = envir, ...)
+    # codetools::collectUsage(fun, enterGlobal = enter)
+
+    ## The latter becomes equivalent to (after cleanup):
+    w <- make_usage_collector(fun, name = "<anonymous>", enterGlobal = enter)
+    if (trace) w <- inject_tracer_to_walker(w)
+    
+    locals <- findLocalsList(list(expr))
+    for (name in locals) assign(name, value = TRUE, envir = w$env)
+    walkCode(expr, w)
+  }
+
+  unique(objs)
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/find_globals_liberal.R"
+#' @importFrom codetools walkCode
+find_globals_liberal <- function(expr, envir, dotdotdot, ..., trace = FALSE) {
+  objs <- character()
+
+  enter <- function(type, v, e, w) {
+    objs <<- c(objs, v)
+  }
+
+  if (is.function(expr)) {
+    if (typeof(expr) != "closure") return(character(0L)) ## e.g. `<-`
+    fun <- expr
+    w <- make_usage_collector(fun, name = "<anonymous>", enterGlobal = enter)
+    if (trace) w <- inject_tracer_to_walker(w)
+    collect_usage_function(fun, name = "<anonymous>", w, trace = trace)
+  } else if (is.call(expr) && is.function(expr[[1]])) {
+    ## AD HOC: Fixes https://github.com/HenrikBengtsson/globals/issues/60
+    for (e in list(expr[[1]], expr[-1])) {
+      globals <- find_globals_liberal(expr = e, envir = envir, dotdotdot = dotdotdot, ..., trace = trace)
+      if (length(globals) > 0) objs <- c(objs, globals)
+    }
+  } else {
+    fun <- as_function(expr, envir = envir, ...)
+    w <- make_usage_collector(fun, name = "<anonymous>", enterGlobal = enter)
+    if (trace) w <- inject_tracer_to_walker(w)
+    walkCode(expr, w)
+  }
+
+  unique(objs)
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/find_globals_ordered.R"
+#' @importFrom codetools walkCode
+find_globals_ordered <- function(expr, envir, dotdotdot, ..., name = character(), class = character(), trace = FALSE) {
+  selfassign <- getOption("globals.selfassign", TRUE)
+
+  ## Identified objects are recorded in (name, class), which
+  ## are located in this execution environment
+  
+  enter_local <- function(type, v, e, w) {
+    hardcoded_locals <- names(w$env)
+    if (trace) {
+      trace_msg <- trace_enter("enter_local(type=%s, v=%s)", sQuote(type), sQuote(v))
+      trace_printf("before:\n")
+      trace_print(data.frame(name=name, class=class, stringsAsFactors = FALSE))
+      trace_printf("hardcoded locals: [n=%d] %s\n", length(hardcoded_locals), commaq(hardcoded_locals))
+      on.exit(local({
+        trace_printf("after:\n")
+        trace_print(data.frame(name=name, class=class, stringsAsFactors = FALSE))
+        trace_exit(trace_msg)
+      }))
+    }
+
+    is_already_local <- (v %in% hardcoded_locals)
+    if (is_already_local) {
+      if (trace) trace_printf("variable is a hardcoded local: %s\n", sQuote(v))
+    }
+
+    ## LHS <- RHS: Handle cases where a global variable exists in RHS and LHS
+    ##             assigns a local variable with the same name, e.g. x <- x + 1.
+    ##             In such case we want to detect 'x' as a global variable.
+    if (selfassign && (type == "<-" || type == "=")) {
+      if (trace) trace_printf("LHS <- RHS:\n")
+      rhs <- e[[3]]
+      globals <- call_find_globals_with_dotdotdot(find_globals_ordered, expr = rhs, envir = w$env, dotdotdot = "ignore", trace = trace)
+      if (trace) {
+        trace_printf("RHS globals: [n=%d] %s\n", length(globals), commaq(globals))
+        trace_printf("hardcoded locals: [n=%d] %s\n", length(w$env), commaq(names(w$env)))
+      }
+
+      if (length(rhs) == 3 && globals[1] %in% c("::", ":::")) {
+        ## Case: a <- pkg::a
+      } else if (v %in% globals) {
+        v_class <- if (v %in% hardcoded_locals) "local" else "global"
+        if (trace) trace_printf("Add %s variable %s\n", sQuote(v_class), sQuote(v))
+        class <<- c(class, v_class)
+        name <<- c(name, v)
+      }
+    }
+
+    if (trace) trace_printf("Add %s variable %s\n", sQuote("local"), sQuote(v))
+    class <<- c(class, "local")
+    name <<- c(name, v)
+  } ## enter_local()
+
+  enter_global <- function(type, v, e, w) {
+    hardcoded_locals <- names(w$env)
+    if (trace) {
+      trace_msg <- trace_enter("enter_global(type=%s, v=%s)", sQuote(type), sQuote(v))
+      trace_printf("before:\n")
+      trace_print(data.frame(name=name, class=class, stringsAsFactors = FALSE))
+      trace_printf("hardcoded locals: [n=%d] %s\n", length(hardcoded_locals), commaq(hardcoded_locals))
+      on.exit(local({
+        trace_printf("after:\n")
+        trace_print(data.frame(name=name, class=class, stringsAsFactors = FALSE))
+        trace_exit(trace_msg)
+      }))
+    }
+
+    is_already_local <- (v %in% hardcoded_locals)
+    if (is_already_local) {
+      if (trace) {
+        trace_printf("variable is a hardcoded local: %s\n", sQuote(v))
+      }
+    }
+
+    v_class <- if (is_already_local) "local" else "global"
+    if (trace) trace_printf("Add %s variable %s\n", sQuote(v_class), sQuote(v))
+    class <<- c(class, v_class)
+    name <<- c(name, v)
+
+    ## Also walk formulas to identify globals
+    if (type == "function") {
+      if (v == "~") {
+        if (trace) trace_printf("type = ~ (formula)\n")
+        stop_if_not(length(e) >= 2L, identical(e[[1]], as.symbol("~")))
+        ## Ignoring dots overrides the default of silently returning
+        ## them from formulas
+        ## Fixes https://github.com/HenrikBengtsson/globals/issues/63
+        if (dotdotdot == "ignore") {
+          formula_dotdotdot <- "ignore"
+        } else {
+          formula_dotdotdot <- "return"
+        }
+        for (kk in 2:length(e)) {
+          globals <- call_find_globals_with_dotdotdot(find_globals_ordered, expr = e[[kk]], envir = w$env, dotdotdot = formula_dotdotdot, trace = trace)
+          if (length(globals) > 0) {
+            if (trace) trace_printf("Add %s variables %s\n", sQuote("global"), commaq(globals))
+            class <<- c(class, rep("global", times = length(globals)))
+            name <<- c(name, globals)
+          }
+        }
+      } else if (selfassign && (v == "<-" || v == "=")) {
+        ## LHS <- RHS: Handle cases where a global variable exists in LHS in
+        ##             the form of x[1] <- 0, which will cause 'x' to be called
+        ##             a local variable later unless called global here.
+        if (trace) trace_printf("LHS <- RHS:\n")
+        lhs <- e[[2]]
+        if (length(lhs) >= 2) {
+          ## Cases: a[1] <- 0, names(a) <- "x", names(a)[1] <- "x"
+          ## Skip first symbol, because it'll be handled up later as
+          ## an assignment function, e.g. `[<-` and `names<-`
+          globals <- find_globals_ordered(expr = lhs, envir = w$env, dotdotdot = dotdotdot, name = hardcoded_locals, class = rep("local", times = length(hardcoded_locals)), trace = trace)
+          if (length(globals) > 0) {
+            if (trace) trace_printf("Add %s variables %s\n", sQuote("global"), commaq(globals))
+            class <<- c(class, rep("global", times = length(globals)))
+            name <<- c(name, globals)
+          }
+        }
+      } else {
+        if (trace) trace_printf("=> A function, but not of interest\n")
+      }
+    } else {
+      if (trace) trace_printf("=> Nothing else to explore\n")
+    }
+  } ## enter_global()
+
+
+  # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  # Main
+  # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  if (trace) {
+    trace_msg <- trace_enter("find_globals_ordered()")
+    on.exit(trace_exit(trace_msg))
+  }
+  
+  ## A function or an expression?
+  if (is.function(expr)) {
+    if (typeof(expr) != "closure") {
+    if (trace) trace_printf("typeof != closure\n")
+      return(character(0L)) ## e.g. `<-`
+    }
+    if (trace) trace_printf("type = function\n")
+    fun <- expr
+    w <- make_usage_collector(fun, name = "<anonymous>",
+                              enterLocal = enter_local,
+                              enterGlobal = enter_global)
+    if (trace) w <- inject_tracer_to_walker(w)
+    collect_usage_function(fun, name = "<anonymous>", w, trace = trace)
+  } else if (is.expression(expr)) {
+    if (trace) trace_printf("type = expression\n")
+    
+  } else if (is.call(expr) && is.function(expr[[1]])) {
+    if (trace) trace_printf("type = a call to a function\n")
+    ## AD HOC: Fixes https://github.com/HenrikBengtsson/globals/issues/60
+    for (e in list(expr[[1]], expr[-1])) {
+      globals <- find_globals_ordered(expr = e, envir = envir, dotdotdot = dotdotdot, ..., trace = trace)
+      if (length(globals) > 0) {
+        class <- c(class, rep("global", times = length(globals)))
+        name <- c(name, globals)
+      }
+    }
+  } else if (is.call(expr) && is.symbol(expr[[1]]) && expr[[1]] == "{") {
+    if (trace) trace_printf("type = {\n")
+    class <- c(class, "global")
+    name <- c(name, "{")
+    nexpr <- length(expr)
+    if (trace) trace_printf("length(expr) = %d\n", nexpr)
+    if (nexpr >= 2) {
+      for (kk in 2:nexpr) {
+        e <- expr[[kk]]
+        globals <- find_globals_ordered(expr = e, envir = envir, dotdotdot = dotdotdot, ..., trace = trace)
+        if (length(globals) > 0) {
+          if (trace) trace_printf("Add %s variable %s\n", sQuote("global"), commaq(globals))
+          class <- c(class, rep("global", times = length(globals)))
+          name <- c(name, globals)
+        }
+        locals <- codetools::findLocals(e)
+        if (length(locals) > 0) {
+          if (trace) trace_printf("Add %s variable %s\n", sQuote("local"), commaq(locals))
+          class <- c(class, rep("local", times = length(locals)))
+          name <- c(name, locals)
+        }
+      }
+    }
+  } else {
+    if (trace) trace_printf("type = call\n")
+    if (trace) trace_printf("Convert to an anonymous function:\n")
+    fun <- as_function(expr, envir = envir, ...)
+    if (trace) trace_print(fun)
+    w <- make_usage_collector(fun, name = "<anonymous>",
+                              enterLocal = enter_local,
+                              enterGlobal = enter_global)
+    if (trace) w <- inject_tracer_to_walker(w)
+    walkCode(expr, w)
+  }
+
+  if (trace) local({
+    trace_printf("variables (with duplicates):\n")
+    trace_print(data.frame(name=name, class=class, stringsAsFactors = FALSE))
+  })
+
+  ## Drop duplicated names
+  dups <- duplicated(name)
+  class <- class[!dups]
+  name <- name[!dups]
+
+  if (trace) local({
+    trace_printf("variables (no duplicates):\n")
+    trace_print(data.frame(name=name, class=class, stringsAsFactors = FALSE))
+  })
+
+  unique(name[class == "global"])
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/globalsByName.R"
+#' Locates and retrieves a set of global variables by their names
+#'
+#' @param names A character vector of global variable names.
+#'
+#' @param envir The environment from where to search for globals.
+#'
+#' @param mustExist If TRUE, an error is thrown if the object of the
+#'        identified global cannot be located.  Otherwise, the global
+#'        is not returned.
+#'
+#' @param \ldots Not used.
+#'
+#' @section Special "argument" globals:
+#' If `names` specifies `"..."`, `"..1"`,  `"..2"`, ..., then they
+#' are interpreted as arguments `...`, `..1`, `..2`, ..., respectively.
+#' If specified, then the corresponding elements in the results are
+#' lists of class `DotDotDotList` comprising the value of the latter.
+#' If the special argument does not exist, then the value is `NA`, and
+#' the corresponding `where` attribute is `NULL`.
+#'
+#' @return A \link{Globals} object of named elements and an attribute
+#' `where` with named elements. Both sets have names according to
+#' `names`.
+#'
+#' @example incl/globalsByName.R
+#'
+#' @export
+globalsByName <- function(names, envir = parent.frame(), mustExist = TRUE,
+                          ...) {
+  names <- as.character(names)
+  nnames <- length(names)
+  
+  namesOrg <- names
+
+  debug <- isTRUE(getOption("globals.debug"))
+  if (debug) {
+    info <- hpaste(sprintf('"%s"', names))
+    if (nnames > 1L) info <- sprintf("<%s> [n=%d]", info, nnames)
+    info <- sprintf("%s, mustExist = %s", info, mustExist)
+    mdebugf_push("globalsByName(%s) ...", info)
+    mdebugf("search from environment: %s", sQuote(envname(envir)))
+    on.exit(mdebugf_pop("globalsByName(%s) ... done", info))
+  }
+
+  ## Locate and retrieve the specified globals
+  idxs <- grep("^[.][.]([.]|[0-9]+)$", names)
+  if (length(idxs) > 0L) {
+    dotdotdots <- unique(names[idxs])
+    names <- names[-idxs]
+    idxs <- NULL
+    if (debug) mdebugf("dotdotdots: %s", commaq(dotdotdots))
+  } else {
+    dotdotdots <- NULL
+    if (debug) mdebug("dotdotdots: <none>")
+  }
+
+  globals <- structure(vector("list", length = nnames), names = namesOrg)
+  where <- structure(vector("list", length = nnames), names = namesOrg)
+  for (kk in seq_along(names)) {
+    name <- names[kk]
+    if (debug) mdebugf("locating #%d (%s)", kk, sQuote(name))
+    env <- where(name, envir = envir, inherits = TRUE)
+    if (debug) mdebugf("+ found in environment: %s", sQuote(envname(env)))
+    if (!is.null(env)) {
+      where[[name]] <- env
+      value <- get(name, envir = env, inherits = FALSE)
+      if (is.null(value)) {
+        globals[name] <- list(NULL)
+      } else {
+        globals[[name]] <- value
+      }
+    } else {
+      globals[name] <- list(NULL)
+      where[name] <- list(NULL)
+      if (mustExist) {
+        stop(sprintf("Failed to locate global object in the relevant environments: %s", sQuote(name))) #nolint
+      }
+    }
+  }
+
+  if (length(dotdotdots) > 0L) {
+    where... <- NULL
+    has... <- exists("...", envir = envir, inherits = TRUE)
+    if (has...) {
+        where... <- where("...", envir = envir, inherits = TRUE)
+    }
+    
+    for (name in dotdotdots) {
+      where[name] <- list(where...)
+
+      ## FIXME: If '...' in environment 'envir' specifies non-existing
+      ## symbols, then we must not call list(...), list(..1), etc.,
+      ## because that will produce an "object not found" error.
+      ## /HB 2023-05-19
+      if (has...) {
+        expr <- substitute(list(arg), list(arg = as.name(name)))
+        ddd <- eval(expr, envir = envir, enclos = envir)
+      } else {
+        ddd <- NA
+      }
+    
+      class(ddd) <- c("DotDotDotList", class(ddd))
+      globals[[name]] <- ddd
+    }
+  }
+  stop_if_not(
+    length(names(globals)) == nnames,
+    all(names(globals) %in% namesOrg),
+    identical(names(globals), namesOrg)
+  )
+  
+  stop_if_not(
+    is.list(where),
+    length(where) == length(globals),
+    all(names(where) == names(globals))
+  )
+
+  attr(globals, "where") <- where
+  class(globals) <- c("Globals", class(globals))
+
+  if (debug) {
+    mdebug("Globals collected:")
+    mstr(globals)
+  }
+
+  globals
+} ## globalsByName()
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/globalsOf.R"
+#' Get all global objects of an expression
+#'
+#' @param expr An R expression.
+#'
+#' @param envir The environment from where to search for globals.
+#'
+#' @param \ldots Not used.
+#'
+#' @param method A character string specifying what type of search algorithm
+#'        to use.
+#'
+#' @param tweak An optional function that takes an expression
+#'        and returns a tweaked expression.
+#'
+#' @param locals Should globals part of any "local" environment of
+#'        a function be included or not?
+#'
+#' @param substitute If TRUE, the expression is \code{substitute()}:ed,
+#'        otherwise not.
+#'
+#' @param mustExist If TRUE, an error is thrown if the object of the
+#'        identified global cannot be located.  Otherwise, the global
+#'        is not returned.
+#'
+#' @param unlist If TRUE, a list of unique objects is returned.
+#'        If FALSE, a list of \code{length(expr)} sublists.
+#'
+#' @param recursive If TRUE, found globals are searched for additional globals.
+#'        For example, a closure (function) that exists outside a package
+#'        namespace may contain additional globals. Similarly, a formula
+#'        may depend on globals.
+#'
+#' @param skip (internal) A list of globals not to be searched for
+#'        additional globals.  Ignored unless \code{recursive} is TRUE.
+#'
+#' @return \code{globalsOf()} returns a \link{Globals} object.
+#'
+#' @details
+#' There are currently three strategies for identifying global objects.
+#'
+#' The \code{method = "ordered"} search method identifies globals such that
+#' a global variable preceding a local variable with the same name
+#' is not dropped (unlike the \code{"conservative"} method).
+#'
+#' The \code{method = "conservative"} search method tries to keep the number
+#' of false positives to a minimum, i.e. the identified objects are
+#' most likely true global objects.  At the same time, there is
+#' a risk that some true globals are not identified (see example).
+#' This search method returns the exact same result as the
+#' \code{\link[codetools]{findGlobals}()} function of the
+#' \pkg{codetools} package.
+#'
+#' The \code{method = "liberal"} search method tries to keep the
+#' true-positive ratio as high as possible, i.e. the true globals
+#' are most likely among the identified ones.  At the same time,
+#' there is a risk that some false positives are also identified.
+#'
+#' The \code{method = "dfs"} search method identifies globals in
+#' the abstract syntax tree (AST) using a depth-first search, which
+#' better emulates how the R engine identifies global variables.
+#'
+#' With \code{recursive = TRUE}, globals part of locally defined
+#' functions will also be found, otherwise not.
+#'
+#' @example incl/globalsOf.R
+#'
+#' @seealso
+#' Internally, the \pkg{codetools} package is utilized for
+#' code inspections.
+#'
+#' @aliases findGlobals
+#' @export
+globalsOf <- function(expr, envir = parent.frame(), ...,
+                      method = c("ordered", "conservative", "liberal", "dfs"),
+                      tweak = NULL,
+                      locals = NA,
+                      substitute = FALSE, mustExist = TRUE,
+                      unlist = TRUE, recursive = TRUE, skip = NULL) {
+  if (missing(method)) method <- method[1]                        
+  method <- match.arg(method, choices = c("ordered", "conservative", "liberal", "dfs"), several.ok = TRUE)
+
+  if (is.na(locals)) locals <- getOption("globals.globalsOf.locals", TRUE)
+  stop_if_not(is.logical(locals), length(locals) == 1L, !is.na(locals))
+  
+  if (substitute) expr <- substitute(expr)
+  stop_if_not(is.null(skip) || is.list(skip))
+
+  debug <- isTRUE(getOption("globals.debug"))
+  if (debug) {
+    methods <- sprintf("'%s'", method)
+    if (length(method) > 1) methods <- sprintf("c(%s)", paste(methods, collapse = ", "))
+    mdebugf_push("globalsOf(..., method = %s, mustExist = %s, unlist = %s, recursive = %s) ...", methods, mustExist, unlist, recursive)
+    on.exit(mdebugf_pop("globalsOf(..., method = %s, mustExist = %s, unlist = %s, recursive = %s) ... done", methods, mustExist, unlist, recursive))
+  }
+
+  ## 1. Identify global variables (static code inspection)
+  names <- findGlobals(expr, envir = envir, ..., method = method,
+                       tweak = tweak, substitute = FALSE, unlist = unlist)
+  if (debug) mdebugf("preliminary globals (by name): [%d] %s",
+                     length(names), hpaste(sQuote(names)))
+
+  ## 2. Locate them (run time)
+  globals <- tryCatch({
+    globalsByName(names, envir = envir, mustExist = mustExist)
+  }, error = function(ex) {
+    ## HACK: Tweak error message to also include the expression inspected.
+    ## If fail to retrieve one or more variables, narrow in on the
+    ## problematic ones.
+    failed <- vapply(names, FUN.VALUE = NA, FUN = function(name) {
+      res <- tryCatch({
+         globalsByName(name, envir = envir, mustExist = mustExist)
+      }, error = identity)
+      inherits(res, "error")
+    })
+    failed <- names[failed]
+    msg <- conditionMessage(ex)
+    msg <- sprintf("Failed to get one or more globals that were identified via static code inspection (%s). Specifically, the %d globals %s give an error. The reason was: %s", hexpr(expr), length(failed), commaq(failed), msg) #nolint
+    ex$message <- msg
+    stop(ex)
+  })
+
+  if (debug) mdebugf("preliminary globals (by value): [%d] %s",
+                     length(globals), hpaste(sQuote(names(globals))))
+
+  ## If a function, drop any globals that are part of any of the functions
+  ## local environments, e.g. 'a' in f <- local({ a <- 1; function() a })
+  if (!locals && is.function(expr) && length(globals) > 0) {
+    env <- environment(expr) ## the environment of the function
+    eenv <- emptyenv()
+    genv <- globalenv()
+    where <- attr(globals, "where", exact = TRUE)
+    while (length(where) > 0 && !identical(env, eenv) && !identical(env, genv)) {
+      ## Any 'where' for the current environment?
+      keep <- !vapply(where, FUN.VALUE = FALSE, FUN = identical, env)
+      where <- where[keep]
+      env <- parent.env(env)
+    }
+    ## Anything to drop?
+    if (length(where) != length(globals)) globals <- globals[names(where)]
+  }
+
+  ## 3. Among globals that are closures (functions) and that exist outside
+  ##    of namespaces ("packages"), check for additional globals?
+  if (recursive) {
+    if (debug) mdebug_push("recursive scan of preliminary globals ...")
+
+    ## Don't enter functions in namespaces / packages
+    where <- attr(globals, "where", exact = TRUE)
+    stop_if_not(length(where) == length(globals))
+    where <- vapply(where, FUN = envname, FUN.VALUE = NA_character_,
+                    USE.NAMES = FALSE)
+    globals_t <- globals[!(where %in% loadedNamespaces())]
+
+    if (debug) mdebugf("subset of globals to be scanned (not in loaded namespaces): [%d] %s", length(globals_t), hpaste(sQuote(names(globals_t)))) #nolint
+
+    ## Enter only functions
+    ## NOTE: This excludes functions "not found", but also primitives
+    ##       not dropped above.
+    keep <- vapply(globals_t, USE.NAMES = FALSE, FUN.VALUE = NA,
+      FUN = function(global) {
+        typeof(global) == "closure"
+      }
+    )
+    globals_t <- globals_t[keep]
+
+    if (length(globals_t) > 0) {
+      if (debug) mdebugf("subset of globals to be scanned: [%d] %s",
+                         length(globals_t), hpaste(sQuote(names(globals_t))))
+      names_t <- names(globals_t)
+
+      ## Avoid recursive scanning of already scanned ("known") globals
+      skip_t <- c(skip, globals_t)
+      
+      for (gg in seq_along(globals_t)) {
+        if (debug) mdebugf("+ scanning global #%d (%s) ...",
+                           gg, sQuote(names_t[[gg]]))
+        fcn <- globals_t[[gg]]
+
+        ## Is function 'fcn' among the already identified globals?
+        already_scanned <- any(vapply(skip, FUN = identical, fcn, FUN.VALUE = NA, USE.NAMES = FALSE))
+        if (already_scanned) next;
+
+        env <- environment(fcn) ## was 'env <- envir' in globals 0.8.0.
+
+        globals_gg <- globalsOf(fcn, envir = env, ..., method = method,
+                                tweak = tweak,
+                                locals = locals,
+                                substitute = FALSE,
+                                mustExist = mustExist, unlist = unlist,
+                                recursive = recursive,
+                                skip = skip_t)
+        if (length(globals_gg) > 0) {
+          globals <- c(globals, globals_gg)
+
+          skip_gg <- globals_gg[vapply(globals_gg, FUN = typeof, FUN.VALUE = NA_character_, USE.NAMES = FALSE) == "closure"]
+          skip_t <- c(skip_t, skip_gg)
+        }
+      }
+      globals <- unique(globals)
+      if (debug) mdebugf("updated set of globals found: [%d] %s",
+                         length(globals), hpaste(sQuote(names(globals))))
+    } else {
+      if (debug) mdebug("subset of globals to be scanned: [0]")
+    }
+
+    if (debug) mdebug_pop("recursive scan of preliminary globals ... done")
+  }
+
+  if (debug) mdebugf("globals found: [%d] %s",
+                     length(globals), hpaste(sQuote(names(globals))))
+
+  globals
+} ## globalsOf()
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/options.R"
+setOption <- function(name, value) {
+  oldValue <- getOption(name)
+  args <- list(value)
+  names(args) <- name
+  do.call(options, args = args)
+  invisible(oldValue)
+}
+
+
+# Set an R option from an environment variable
+update_package_option <- function(name, mode = "character", default = NULL, split = NULL, trim = TRUE, disallow = c("NA"), force = FALSE, debug = FALSE) {
+  if (debug) {
+    mdebug_push("update_package_option() ...")
+    on.exit(mdebug_pop("update_package_option() ... done"))
+  }
+  
+  ## Nothing to do?
+  value <- getOption(name, NULL)
+  if (!force && !is.null(value)) return(getOption(name, default = default))
+
+  ## name="pkg.foo.bar" => env="R_PKG_FOO_BAR"
+  env <- gsub(".", "_", toupper(name), fixed = TRUE)
+  env <- paste("R_", env, sep = "")
+
+  env_value <- value <- Sys.getenv(env, unset = NA_character_)
+  ## Nothing to do?
+  if (is.na(value)) {  
+    if (debug) mdebugf("Environment variable %s not set", sQuote(env))
+    if (!is.null(default)) setOption(name, default)
+    return(getOption(name, default = default))
+  }
+  
+  if (debug) mdebugf("%s=%s", env, sQuote(value))
+
+  ## Trim?
+  if (trim) value <- trim(value)
+
+  ## Nothing to do?
+  if (!nzchar(value)) {
+    if (!is.null(default)) setOption(name, default)
+    return(getOption(name, default = default))
+  }
+
+  ## Split?
+  if (!is.null(split)) {
+    value <- strsplit(value, split = split, fixed = TRUE)
+    value <- unlist(value, use.names = FALSE)
+    if (trim) value <- trim(value)
+  }
+
+  ## Coerce?
+  mode0 <- storage.mode(value)
+  if (mode0 != mode) {
+    suppressWarnings({
+      storage.mode(value) <- mode
+    })
+    if (debug) {
+      mdebugf("Coercing from %s to %s: %s", mode0, mode, commaq(value))
+    }
+  }
+
+  if (length(disallow) > 0) {
+    if ("NA" %in% disallow) {
+      if (any(is.na(value))) {
+        stopf("Coercing environment variable %s=%s to %s would result in missing values for option %s: %s", sQuote(env), sQuote(env_value), sQuote(mode), sQuote(name), commaq(value))
+      }
+    }
+    if (is.numeric(value)) {
+      if ("non-positive" %in% disallow) {
+        if (any(value <= 0, na.rm = TRUE)) {
+          stopf("Environment variable %s=%s specifies a non-positive value for option %s: %s", sQuote(env), sQuote(env_value), sQuote(name), commaq(value))
+        }
+      }
+      if ("negative" %in% disallow) {
+        if (any(value < 0, na.rm = TRUE)) {
+          stopf("Environment variable %s=%s specifies a negative value for option %s: %s", sQuote(env), sQuote(env_value), sQuote(name), commaq(value))
+        }
+      }
+    }
+  }
+  
+  if (debug) {
+    mdebugf("=> options(%s = %s) [n=%d, mode=%s]",
+            dQuote(name), commaq(value),
+            length(value), storage.mode(value))
+  }
+
+  setOption(name, value)
+  
+  getOption(name, default = default)
+}
+
+
+## Set package options based on environment variables
+update_package_options <- function(debug = FALSE) {
+  ## WARNING: All but R option 'globals.debug' are internal options
+  ## that may be changed or removed at any time.
+  
+  update_package_option("globals.globalsOf.locals", mode = "logical", debug = debug)
+  update_package_option("globals.selfassign", mode = "logical", debug = debug)
+  update_package_option("globals.walkAST.onUnknownType", debug = debug)
+
+  update_package_option("globals.debug.indent", mode = "character", default = " ", debug = debug)
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/packagesOf.R"
+#' @export
+packagesOf <- function(...) UseMethod("packagesOf")
+
+#' Identify the packages of the globals
+#'
+#' @param globals A Globals object.
+#' @param \ldots Not used.
+#'
+#' @return Returns a character vector of package names.
+#'
+#' @aliases packagesOf
+#' @export
+packagesOf.Globals <- function(globals, ...) {
+  ## Scan 'globals' for which packages they are from.  This information is
+  ## in the name of the environment as given by the 'where' attribute with
+  ## a fallback to the global object.
+  
+  where <- attr(globals, "where")
+  pkgs <- rep(NA_character_, times = length(globals))
+  for (kk in seq_along(globals)) {
+    obj <- globals[[kk]]
+    env <- environment_of(obj)
+    
+    ## If not found, it could be an object in a package without a closure
+    if (identical(env, emptyenv())) {
+      w <- where[[kk]]
+      if (is.environment(w)) {
+        pkg <- environmentName(w)
+        if (grepl("^package:", pkg)) pkg <- sub("^package:", "", pkg)
+      } else {
+        pkg <- environmentName(env)
+      }
+    } else {
+      pkg <- environmentName(env)
+    }
+    
+    pkgs[kk] <- pkg
+  }
+
+  ## Drop "missing" packages, e.g. globals in globalenv().
+  pkgs <- pkgs[nzchar(pkgs)]
+
+  ## Drop global environment
+  pkgs <- pkgs[pkgs != "R_GlobalEnv"]
+
+  ## Keep only names matching loaded namespaces
+  pkgs <- intersect(pkgs, loadedNamespaces())
+
+  ## Packages to be loaded
+  pkgs <- unique(pkgs)
+
+  ## Sanity check
+  stop_if_not(all(nzchar(pkgs)))
+
+  pkgs
+} # packagesOf()
+
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/testme.R"
+## This runs 'testme' test inst/testme/test-<name>.R scripts
+## Don't edit - it was autogenerated by inst/testme/deploy.R
+testme <- function(name) {
+  path <- system.file(package = 'globals', 'testme', mustWork = TRUE)
+  Sys.setenv(R_TESTME_PATH = path)
+  Sys.setenv(R_TESTME_PACKAGE = 'globals')
+  Sys.setenv(R_TESTME_NAME = name)
+  on.exit(Sys.unsetenv('R_TESTME_NAME'))
+  source(file.path(path, 'run.R'))
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/utils,codetools-bugfix.R"
+# Dynamically check if the 'codetools' bug has been fixed
+hasCodetoolsBug16 <- local({
+  hasBug <- NA
+  
+  function() {
+    if (is.na(hasBug)) {
+      ## Construct function with the bug, without triggering the
+      ## bug when 'R CMD check' runs
+      f <- eval(quote(function() NULL %% `$<-`(NULL, NULL)))
+      hasBug <<- tryCatch({
+        codetools::findGlobals(f)
+        FALSE
+      }, error = function(ex) TRUE)
+    }
+    hasBug
+  }
+})
+
+
+# This tweaks the future expression to work around a bug [1,2] in the
+# 'codetools' package affecting expression for format:
+#
+#    LHS INFIX_OPERATOR `$<-`(name, value)
+#
+# [1] https://github.com/futureverse/globals/issues/94
+# [2] https://gitlab.com/luke-tierney/codetools/-/issues/16
+tweakCodetoolsBug16 <- function(expr) {
+  if (!is.call(expr)) return(expr)
+  expr <- unclass(expr)  
+  op <- expr[[1]]
+  if (!is.symbol(op)) return(expr)
+
+  ## An infix operator?
+  op <- as.character(op)
+  if (!grepl("^%[^%]*%$", op)) return(expr)
+
+  n <- length(expr)
+  if (n != 3) return(expr) ## Can this ever happen?
+  rhs <- expr[[3]]
+
+  ## Is RHS a call?
+  if (!is.call(rhs)) return(expr)
+
+  ## Is RHS a call to `$<-`?
+  rhs_op <- rhs[[1]]
+  if (!is.symbol(rhs_op)) return(expr)
+  if (rhs_op != as.name("$<-")) return(expr)
+
+  ## Replace `$<-` with something unique, e.g. `codetools.bugfix16:::$<-`
+  rhs <- as.list(rhs)
+  rhs[[1]] <- as.name("codetools.bugfix16:::$<-")
+  rhs <- as.call(rhs)
+  expr[[3]] <- rhs
+  expr
+} ## tweakCodetoolsBug16()
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/utils,conditions.R"
+stopf <- function(fmt, ..., call. = TRUE, domain = NULL) {  #nolint
+  msg <- sprintf(fmt, ...)
+  msg <- .makeMessage(msg, domain = domain)
+  if (is.call(call.)) {
+    call <- call.
+  } else if (isTRUE(call.)) {
+    call <- sys.call(which = -1L)
+  } else {
+    call <- NULL
+  }
+  cond <- simpleError(msg, call = call)
+  stop(cond)
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/utils-debug.R"
+now <- function(x = Sys.time(), format = "[%H:%M:%OS3] ") {
+  ## format(x, format = format) ## slower
+  format(as.POSIXlt(x, tz = ""), format = format)
+}
+
+debug_indent <- local({
+  symbols <- rep(c("|", ":", ".", "'", ",", ";", "`"), times = 10L)
+  function() {
+    depth <- length(.debug[["stack"]])
+    if (depth == 0) return("")
+    indent <- getOption("globals.debug.indent", " ")
+    paste(paste(symbols[seq_len(depth)], indent, sep = ""), collapse = "")
+  }
+})
+
+if (!exists(".debug", inherits = FALSE)) .debug <- new.env(parent = emptyenv())
+if (!"stack" %in% names(.debug)) .debug$stack <- list()
+
+mdebug_push <- function(..., debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  msg <- mdebug(..., debug = debug)
+  .debug$stack <- c(.debug$stack, msg)
+  invisible(msg)
+}
+
+mdebugf_push <- function(..., debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  msg <- mdebugf(..., debug = debug)
+  .debug$stack <- c(.debug$stack, msg)
+  invisible(msg)
+}
+
+mdebug_pop <- function(..., debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  n <- length(.debug$stack)
+  msg <- .debug$stack[n]
+  .debug$stack <- .debug$stack[-n]
+  mdebug(sprintf("%s done", msg), debug = debug)
+}
+
+mdebugf_pop <- function(..., debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  n <- length(.debug$stack)
+  msg <- .debug$stack[n]
+  .debug$stack <- .debug$stack[-n]
+  mdebug(sprintf("%s done", msg), debug = debug)
+}
+
+mdebug <- function(..., prefix = now(), debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  prefix <- paste(prefix, debug_indent(), sep = "")
+  msg <- paste(..., sep = "")
+  message(sprintf("%s%s", prefix, msg))
+  invisible(msg)
+}
+
+mdebugf <- function(..., appendLF = TRUE,
+                    prefix = now(), debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  prefix <- paste(prefix, debug_indent(), sep = "")
+  msg <- sprintf(...)
+  message(sprintf("%s%s", prefix, msg), appendLF = appendLF)
+  invisible(msg)
+}
+
+#' @importFrom utils capture.output
+mprint <- function(..., appendLF = TRUE, prefix = now(), debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  prefix <- paste(prefix, debug_indent(), sep = "")
+  message(paste(prefix, capture.output(print(...)), sep = "", collapse = "\n"), appendLF = appendLF)
+}
+
+#' @importFrom utils capture.output str
+mstr <- function(..., appendLF = TRUE, prefix = now(), debug = isTRUE(getOption("globals.debug"))) {
+  if (!debug) return()
+  prefix <- paste(prefix, debug_indent(), sep = "")
+  message(paste(prefix, capture.output(str(...)), sep = "", collapse = "\n"), appendLF = appendLF)
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/utils.R"
+as_function <- function(expr, envir = parent.frame(), enclos = baseenv(), ...) {
+  fun_expr <- substitute(function() x, list(x = expr))
+  eval(fun_expr, envir = envir, enclos = enclos, ...)
+}
+
+# Although the set of "base" packages rarely changes, it has happened
+# in R's history.  Because of this, we avoid hardcoding the set of known
+# "base" packages and instead always look them up by the 'Priority'
+# field in their DESCRIPTION data and cache the results.
+#' @importFrom utils packageDescription
+is_base_pkg <- local({
+  cache <- list(
+    R_EmptyEnv  = FALSE,
+    R_GlobalEnv = FALSE
+  )
+  function(pkgs) {
+    pkgs <- gsub("^package:", "", pkgs)
+    npkgs <- length(pkgs)
+    res <- rep(FALSE, times = npkgs)
+    for (kk in seq_len(npkgs)) {
+      pkg <- pkgs[kk]
+      if (nzchar(pkg)) {
+        value <- cache[[pkg]]
+        if (is.null(value)) {
+          prio <- suppressWarnings(packageDescription(pkg, fields = "Priority"))
+          value <- (!is.na(prio) && prio == "base")
+          cache[[pkg]] <<- value
+        }
+      } else {
+        value <- FALSE
+      }
+      res[kk] <- value
+    }
+    res
+  }
+})
+
+# cf. is.primitive()
+is.base <- function(x) {
+  if (typeof(x) != "closure") return(FALSE)
+  is_base_pkg(environmentName(environment(x)))
+}
+
+# cf. is.primitive()
+is_internal <- function(x) {
+  if (typeof(x) != "closure") return(FALSE)
+  body <- deparse(body(x))
+  any(grepl(".Internal", body, fixed = TRUE))
+}
+
+# Example: base::.C_R_removeTaskCallback
+is_native_symbol_info <- function(x) {
+  if (!inherits(x, "NativeSymbolInfo")) return(FALSE)
+  if (typeof(x) != "list") return(FALSE)
+  address <- x$address
+  if (!inherits(address, "RegisteredNativeSymbol")) return(FALSE)
+  TRUE
+}
+
+isPackageNamespace <- function(env) {
+  if (!is.environment(env)) return(FALSE)
+  name <- environmentName(env)
+  if (name == "base") return(TRUE)
+  if (exists(".packageName", mode = "character", envir = env, inherits = FALSE)) {
+    packageName <- get(".packageName", mode = "character", envir = env, inherits = FALSE)
+    if (identical(name, packageName)) return(TRUE)
+  }
+  if (!grepl("^package:", name)) return(FALSE)
+  (name %in% search())
+}
+
+# From future 1.18.0
+asPkgEnvironment <- function(pkg) {
+  name <- sprintf("package:%s", pkg)
+  if (!name %in% search()) return(emptyenv())
+  as.environment(name)
+}
+
+## From R.utils 2.0.2 (2015-05-23)
+hpaste <- function(..., sep="", collapse=", ", last_collapse=NULL,
+                   max_head=if (missing(last_collapse)) 3 else Inf,
+                   max_tail=if (is.finite(max_head)) 1 else Inf,
+                   abbreviate="...") {
+  max_head <- as.double(max_head)
+  max_tail <- as.double(max_tail)
+  if (is.null(last_collapse)) last_collapse <- collapse
+
+  # Build vector 'x'
+  x <- paste(..., sep = sep)
+  n <- length(x)
+
+  # Nothing to do?
+  if (n == 0) return(x)
+  if (is.null(collapse)) return(x)
+
+  # Abbreviate?
+  if (n > max_head + max_tail + 1) {
+    head <- x[seq_len(max_head)]
+    tail <- rev(rev(x)[seq_len(max_tail)])
+    x <- c(head, abbreviate, tail)
+    n <- length(x)
+  }
+
+  if (!is.null(collapse) && n > 1) {
+    if (last_collapse == collapse) {
+      x <- paste(x, collapse = collapse)
+    } else {
+      x_head <- paste(x[1:(n - 1)], collapse = collapse)
+      x <- paste(x_head, x[n], sep = last_collapse)
+    }
+  }
+
+  x
+}
+
+
+## From future 0.11.0
+trim <- function(s) {
+  sub("[\t\n\f\r ]+$", "", sub("^[\t\n\f\r ]+", "", s))
+} # trim()
+
+
+## From future 0.11.0
+hexpr <- function(expr, trim = TRUE, collapse = "; ", max_head = 6L,
+                  max_tail = 3L, ...) {
+  code <- deparse(expr)
+  if (trim) code <- trim(code)
+  hpaste(code, collapse = collapse,
+         max_head = max_head, max_tail = max_tail, ...)
+} # hexpr()
+
+
+#' @importFrom utils capture.output
+envname <- function(env) {
+  if (!is.environment(env)) return(NA_character_)
+  name <- environmentName(env)
+  if (name == "") {
+    ## NOTE: It might be that:
+    ## 1. 'env' is of a class that extends 'environment', e.g.
+    ##    R.oo::Object() or R6::R6Class(), or
+    ## 2. another package defines print() for 'environment'
+    ## Because of this, we call print.default() instead of generic print().
+    name <- capture.output(print.default(env))
+    if (length(name) > 1L) name <- name[1]
+    name <- gsub("(.*: |>)", "", name)
+  } else {
+    ## e.g. globals:::where("plan")
+    name <- gsub("package:", "", name, fixed = TRUE)
+  }
+  name
+}
+
+commaq <- function(x, sep = ", ") paste(sQuote(x), collapse = sep)
+
+if (getRversion() < "4.0.0") {
+  ## When 'default' is specified, this is 30x faster than
+  ## base::getOption().  The difference is that here we use
+  ## use names(.Options) whereas in 'base' names(options())
+  ## is used.
+  getOption <- local({
+    go <- base::getOption
+    function(x, default = NULL) {
+      if (missing(default) || match(x, table = names(.Options), nomatch = 0L) > 0L) go(x) else default
+    }
+  })
+}
+
+stop_if_not <- function(...) {
+  res <- list(...)
+  n <- length(res)
+  if (n == 0L) return()
+
+  for (ii in 1L:n) {
+    res_ii <- .subset2(res, ii)
+    if (length(res_ii) != 1L || is.na(res_ii) || !res_ii) {
+        mc <- match.call()
+        call <- deparse(mc[[ii + 1]], width.cutoff = 60L)
+        if (length(call) > 1L) call <- paste(call[1L], "...")
+        stop(sQuote(call), " is not TRUE", call. = FALSE, domain = NA)
+    }
+  }
+}
+
+
+
+#' Gets the length of an object without dispatching
+#'
+#' @param x Any \R object.
+#'
+#' @return A non-negative integer.
+#'
+#' @details
+#' This function returns \code{length(unclass(x))}, but avoids
+#' calling \code{unclass(x)} when the object isn't classed.
+#' 
+#' @seealso \code{\link{.subset}()} and \code{\link{.subset2}()}.
+#' 
+#' @keywords internal
+#' @rdname private_length
+.length <- function(x) {
+  ## Can we trust base::length(x), i.e. is there a risk that there is
+  ## a method that overrides with another definition?
+  if (is.object(x)) {
+    length(unclass(x))
+  } else {
+    length(x)
+  }
+} ## .length()
+
+
+## An lapply(X) without internal X <- as.list(X), without setting names,
+## and without dispatching using `[[`.
+list_apply <- function(X, subset = NULL, FUN, ...) {
+  if (is.null(subset)) {
+    n <- .length(X)
+  } else {
+    n <- length(subset)
+  }
+  res <- vector("list", length = n)
+  if (is.environment(X)) {
+    if (is.null(subset)) subset <- names(X)
+    for (name in subset) {
+      res[[name]] <- FUN(.subset2(X, name), ...)
+    }
+  } else {
+    if (is.null(subset)) subset <- seq_len(n)
+    for (kk in subset) {
+      res[[kk]] <- FUN(.subset2(X, kk), ...)
+    }
+  }
+  res
+}
+
+
+.trace <- new.env()
+.trace$indent <- 0L
+
+trace_indent <- function(x = "", indent = .trace$indent) {
+#  utils::str(list(indent = indent))
+#  indent <- max(0L, indent)
+  prefix <- paste(rep(" ", times = 3*indent), collapse = "")
+  paste(prefix, x, sep = "")
+}
+
+trace_printf <- function(..., indent = .trace$indent, collapse = "\n", appendLF = FALSE) {
+  msg <- sprintf(...)
+  out <- trace_indent(msg, indent = indent)
+  out <- paste(out, collapse = collapse)
+  message(out, appendLF = appendLF)
+  invisible(msg)
+}
+
+#' @importFrom utils capture.output
+trace_print <- function(..., envir = parent.frame(), indent = .trace$indent, collapse = "\n", appendLF = TRUE) {
+  bfr <- eval(capture.output(print(...)), envir = envir)
+  trace_printf(bfr, indent = indent, collapse = collapse, appendLF = appendLF)
+}
+
+#' @importFrom utils capture.output str
+trace_str <- function(..., envir = parent.frame(), indent = .trace$indent, collapse = "\n", appendLF = TRUE) {
+  bfr <- eval(capture.output(str(...)), envir = envir)
+  trace_printf(bfr, indent = indent, collapse = collapse, appendLF = appendLF)
+}
+
+trace_enter <- function(..., appendLF = TRUE) {
+  msg <- trace_printf(..., appendLF = FALSE)
+  message(" ...", appendLF = appendLF)
+  .trace$indent <- .trace$indent + 1L
+  attr(msg, "indent") <- .trace$indent
+  invisible(msg)
+}
+
+trace_exit <- function(fmtstr, ..., appendLF = TRUE) {
+  indent <- attr(fmtstr, "indent")
+  if (!is.null(indent)) .trace$indent <- indent
+  .trace$indent <- .trace$indent - 1L
+  msg <- trace_printf(fmtstr, ..., appendLF = FALSE)
+  message(" ... done", appendLF = appendLF)
+#  stop_if_not(.trace$indent >= 0L)
+  invisible(msg)
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/walkAST.R"
+#' Walk the Abstract Syntax Tree (AST) of an R Expression
+#'
+#' @param expr R \link[base]{expression}.
+#' @param atomic,name,call,pairlist single-argument function that takes an
+#'        atomic, name, call and pairlist expression, respectively. Must
+#'        return a valid R expression.
+#' @param substitute If TRUE, \code{expr} is
+#'        \code{\link[base]{substitute}()}:ed.
+#'
+#' @return R \link[base]{expression}.
+#'
+#' @export
+#' @keywords programming internal
+walkAST <- function(expr, atomic = NULL, name = NULL, call = NULL,
+                    pairlist = NULL, substitute = FALSE) {
+  if (substitute) expr <- substitute(expr)
+
+  if (is.atomic(expr)) {
+    if (is.function(atomic)) expr <- atomic(expr)
+  } else if (is.name(expr)) {
+    if (is.function(name)) expr <- name(expr)
+  } else if (is.call(expr)) {
+##    message("call")
+    for (cc in seq_along(expr)) {
+      ## AD HOC: The following is needed to handle x[, 1]. /HB 2016-09-06
+      if (is.name(expr[[cc]]) && expr[[cc]] == "") next
+      e <- walkAST(expr[[cc]], atomic = atomic, name = name, call = call,
+                   pairlist = pairlist, substitute = FALSE)
+      if (is.null(e)) {
+        expr[cc] <- list(NULL)
+      } else {
+        expr[[cc]] <- e
+      }
+    }
+    if (is.function(call)) expr <- call(expr)
+  } else if (is.pairlist(expr)) {
+##    message("pairlist")
+    for (pp in seq_along(expr)) {
+      ## AD HOC: The following is needed to handle '...'. /HB 2016-09-06
+      if (is.name(expr[[pp]]) && expr[[pp]] == "") next
+      e <- walkAST(expr[[pp]], atomic = atomic, name = name, call = call,
+                   pairlist = pairlist, substitute = FALSE)
+      if (is.null(e)) {
+        expr[pp] <- list(NULL)
+      } else {
+        expr[[pp]] <- e
+      }
+    }
+    ## WORKAROUND: Since expr[i] <- list(NULL) turns pairlist 'expr' into
+    ## a list we have to make sure it is a pairlist also afterward, cf.
+    ## https://stat.ethz.ch/pipermail/r-devel/2016-October/073263.html
+    ## /HB 2016-10-12
+    expr <- as.pairlist(expr)
+  } else if (is.list(expr)) {
+    ## FIXME: Should we have a specific function for this, or is atomic() ok?
+    ## https://github.com/HenrikBengtsson/globals/issues/27
+    if (is.function(atomic)) expr <- atomic(expr)
+  } else if (typeof(expr) == "closure") {
+    body <- body(expr)
+    body <- walkAST(body, atomic = atomic, name = name, call = call,
+                    pairlist = pairlist, substitute = FALSE)
+    body(expr) <- body
+  } else if (typeof(expr) %in% c("builtin", "environment", "expression",
+                                 "externalptr", "S4", "special", "object")) {
+    ## Nothing to do
+    ## FIXME: ... or can specials be "walked"? /HB 2017-03-21
+    ## FIXME: Should "promise", "char", "...", "any", "externalptr",
+    ##  "bytecode", and "weakref" (cf. ?typeof) also be added? /2017-07-01
+    return(expr)
+  } else {
+    msg <- paste("Cannot walk expression. Unknown object type",
+                 sQuote(typeof(expr)))
+    onUnknownType <- getOption("globals.walkAST.onUnknownType", "error")
+    if (onUnknownType == "error") {
+      stop(msg, call. = FALSE)
+    } else if (onUnknownType == "warning") {
+      warning(msg, call. = FALSE)
+    }
+    ## Skip below assertion
+    return(expr)
+  }
+
+  ## Assert that the tweak functions return a valid object
+  if (!missing(expr)) {
+    stop_if_not(is.atomic(expr) ||
+              is.list(expr) ||
+              is.name(expr) ||
+              is.call(expr) ||
+              is.pairlist(expr) ||
+              typeof(expr) %in% c("builtin", "closure", "special"))
+  }
+
+  expr
+} ## walkAST()
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/where.R"
+## Emulates R internal findVar1mode() function
+## https://svn.r-project.org/R/trunk/src/main/envir.c
+where <- function(x, where = -1,
+                  envir = if (missing(frame)) {
+                            if (where < 0)
+                              parent.frame(-where)
+                            else as.environment(where)
+                          } else sys.frame(frame),
+                  frame, mode = "any", inherits = TRUE) {
+  ## Validate arguments
+  stop_if_not(is.environment(envir))
+  stop_if_not(is.character(mode), length(mode) == 1L)
+  inherits <- as.logical(inherits)
+  stop_if_not(inherits %in% c(FALSE, TRUE))
+
+  debug <- isTRUE(getOption("globals.debug"))
+  if (debug) {
+    mdebugf_push("where(%s, where = %d, envir = %s, mode = %s, inherits = %s) ...", sQuote(x), where, sQuote(envname(envir)), sQuote(mode), inherits)
+    on.exit(mdebugf_pop("where(%s, where = %d, envir = %s, mode = %s, inherits = %s) ...", sQuote(x), where, sQuote(envname(envir)), sQuote(mode), inherits))
+  }
+
+  ## Search
+  env <- envir
+  while (!identical(env, emptyenv())) {
+    if (debug) mdebugf("searching %s: %s", sQuote(envname(env)),
+                       hpaste(sQuote(ls(envir = env, all.names = TRUE))))
+    if (exists(x, envir = env, mode = mode, inherits = FALSE)) {
+      if (debug) mdebugf("+ found in location: %s", sQuote(envname(env)))
+      return(env)
+    }
+
+    if (!inherits) {
+      if (debug) mdebug("+ failed to locate: NULL")
+      return(NULL)
+    }
+
+    env <- parent.env(env)
+  }
+
+  if (debug) mdebug("failed to locate: NULL")
+
+  NULL
+}
+#line 1 "/tmp/RtmpB0Q4Zh/R.INSTALLcdfc77f80b20/globals/R/zzz.R"
+## covr: skip=all
+.onLoad <- function(libname, pkgname) {
+  update_package_option("globals.debug", mode = "logical")
+  debug <- getOption("globals.debug", FALSE)
+
+  ## Set future options based on environment variables
+  update_package_options(debug = debug)
+
+  ## Memoize: Already here, when the package is loaded, record whether
+  ## some packages are 'base' packages or not.
+  ## Packages that most likely are 'base' packages:
+  pkgs <- c("base", "compiler", "datasets", "graphics", "grDevices", "grid",
+            "methods", "parallel", "splines", "stats", "stats4", "tcltk",
+	    "tools", "utils")
+  ## This package and other packages already loaded (incl. its dependencies)
+  pkgs <- c(pkgs, pkgname, loadedNamespaces())
+  is_base_pkg(pkgs)
+}

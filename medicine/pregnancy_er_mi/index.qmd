@@ -461,14 +461,26 @@ https://www.icrp.org/docs/P84_Japanese.pdf
   - DVT 12.1/10,000人
   - PE 5.4/10,000人[@dynamed_vte_pregnancy]
 - 疑う疾患によってちょっと検査が変わる
-  - DVT → エコー[@acog2018-lt]
+  - DVT → 近位のCompressionエコー[@acog2018-lt]
+    - 妊婦は非妊婦と比して近位のDVTの可能性が高いため(ileofemoral (64%) and iliac (17%))
   - PE → YEARS criteriaを使う[@van-der-Pol2019-ad]
-- 基本的にはD-dimerはあてにならない
+- D-dimerはあてにならない
+  - 基本的に高めな上に偽陰性も報告されている
 - 必要があれば、造影CTはしちゃって良い(被曝量は少ない)
+  - mean fetal doses associated with helical CT are lower (0.0033–0.02 mGy for the first trimester, 0.0079–0.0767 mGy for the second trimester, and 0.0513–0.1308 mGy for the third trimester).[@acog2018-lt]
+
+DVTの場合
+1. 近位のCompression 
+2a. NegativeかEquivocalで腸骨静脈の血栓を疑う(下肢全体の腫脹)の時は腸骨VのDoppler、MRVなど
+2b. 検査が陰性で腸骨Vの血栓が疑われない時は3-7日後に再検査[@acog2018-lt]
+
+
 
 ## DVT/PEの治療
 
-UFH, 10,000 units or more SC every 12 hours in doses adjusted to target aPTT in the therapeutic range (1.5– 2.5 x control) 6 hours after injection
+UFH, 10,000 units or more SC every 12 hours in doses adjusted to target aPTT in the therapeutic range (1.5– 2.5 x control) 6 hours after injection[@acog2018-lt]
+
+3-6か月治療量→その後は予防量に出来るらしいが、専門家と適宜相談[@acog2018-lt]
 
 - 治療はHeparin
   - DVT: 5000U → 10000-15000 U/day

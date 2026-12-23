@@ -107,12 +107,12 @@ git commit -m "Update analysis environment"
 `Ctrl+Shift+B`を押すとrender出来ます。
 
 ```bash
-pixi run --as-is quarto render statistics/RMST/index.qmd --use-freezer --no-clean
+pixi run --as-is quarto render medicine/amyloidosis/index.qmd --use-freezer --no-clean
 pixi run --as-is preview --port 4200
 
 pixi run --as-is render-site
 git add .
-git commit -m "Make useful functions"
+git commit -m "progress Time varying cox slides"
 git push
 ```
 

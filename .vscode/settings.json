@@ -1,5 +1,8 @@
 {
-    "positron.r.interpreters.default": "${workspaceFolder}/.rvenv/bin/R",
+    "positron.r.interpreters.default": "/home/figarofuga/.local/share/rig/r/4.5.3/bin/R",
+    "positron.r.customBinaries": [
+    "/home/figarofuga/.local/share/rig/r/4.5.3/bin/R"
+],
     "files.exclude": {
         "**/.pixi": true,
         "**/.rvenv/**": true
@@ -45,7 +48,6 @@
     "r.lsp.diagnostics": false,
     "r.bracketedPaste": true,
     "positron.r.diagnostics.enable": false,
-    "positron.r.customBinaries": ["${workspaceFolder}/.rvenv/bin/R"],
     "quarto.symbols.showCodeCellsInOutline": false, 
     "[quarto]": {
         "editor.quickSuggestions": {

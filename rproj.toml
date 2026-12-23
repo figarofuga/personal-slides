@@ -466,6 +466,7 @@ xts = "=0.14.3"
 yaml = "=2.3.12"
 yardstick = "=1.4.0"
 zoo = "=1.9-1"
+BayesRTMB = "*"
 
 [dependencies.cmdstanr]
 git = "https://github.com/stan-dev/cmdstanr.git"

@@ -176,78 +176,148 @@ plot(x, y2, type = "l", xlab = "Time (years)", ylab = "aHR", main = "CABGとMI�
 
 ```{r}
 
-## 時間依存性に値が減る変数の解析方法
-
-```{r}
-library(dplyr)
+library(tidyverse)
 library(survival)
 
-set.seed(20261219)
+set.seed(20261220)
 
-n_patients   <- 40
-n_intervals  <- 4
-interval_len <- 5
+n_patients  <- 40
+n_intervals <- 4
+max_fu      <- 20 # 最大追跡期間（20年）
 
-# 1. 患者のベースライン情報（40人分）
+# ---------------------------------------------------------
+# 1. 仮想データの生成（まずLong形式でイベント・打ち切りを決定）
+# ---------------------------------------------------------
 patients <- tibble(
   id       = 1:n_patients,
   base_age = sample(40:65, n_patients, replace = TRUE),
   base_sbp = rnorm(n_patients, mean = 135, sd = 20)
 )
 
-# 2. 時間依存性データの生成（5年毎 × 最大4区間）
-sim_data <- patients |>
-  # 全患者に4区間（1〜4）を展開
-  crossing(interval = 1:n_intervals) |>
+sim_long <- patients |>
+  crossing(visit = 1:n_intervals) |>
   mutate(
-    tstart = (interval - 1) * interval_len,
-    age    = base_age + tstart,
+    # 計測時間（1回目は0年、2〜4回目は5, 10, 15年 ± 0.5年でランダム生成）
+    time = if_else(
+      visit == 1,
+      0,
+      round((visit - 1) * 5 + runif(n(), min = -0.5, max = 0.5), 2)
+    ),
+    age_at_visit = base_age + time,
+    # 各時点のSBP（加齢上昇 ＋ ランダム変動、90〜220に収める）
+    sbp = round(base_sbp + (visit - 1) * 3 + rnorm(n(), mean = 0, sd = 8), 1) |>
+      pmax(90) |>
+      pmin(220)
+  ) |>
+  group_by(id) |>
+  mutate(
+    # 次の計測予定時刻までの区間長
+    t_next       = lead(time, default = max_fu),
+    interval_len = t_next - time,
     
-    # 5年毎の平均SBP（加齢上昇 ＋ 区間ごとのランダム変動、90〜220に収める）
-    sbp = round(base_sbp + (interval - 1) * 3 + rnorm(n(), mean = 0, sd = 8), 1) |>
-      pmax(90) |>     
-      pmin(220),
-    
-    # 区間ごとのハザードとイベント・打ち切りまでの時間を生成
-    lambda_event  = 0.025 * exp(0.06 * (sbp - 130) + 0.02 * (age - 50)),
+    # 区間内のイベント・打ち切り発生時間
+    lambda_event  = 0.025 * exp(0.06 * (sbp - 130) + 0.02 * (age_at_visit - 50)),
     lambda_censor = 0.015,
     t_ev          = rexp(n(), rate = lambda_event),
     t_cens        = rexp(n(), rate = lambda_censor),
+    dt            = pmin(interval_len, t_ev, t_cens) |> pmax(0.05),
     
-    # 区間内の経過時間（tstart == tstop 回避のため下限 0.05年）
-    dt = pmin(interval_len, t_ev, t_cens) |> pmax(0.05),
-    
-    # 各区間の転帰を判定
-    status = dplyr::case_when(
+    # 各区間の転帰判定
+    status = case_when(
       t_ev < interval_len & t_ev <= t_cens  ~ "event",
       t_cens < interval_len & t_cens < t_ev ~ "censor",
-      TRUE                              ~ "continue"
+      .default  =  "continue"
     ),
     ascvd       = if_else(status == "event", 1L, 0L),
-    tstop       = if_else(status == "continue", tstart + interval_len, round(tstart + dt, 2)),
+    tstop       = if_else(
+      status == "continue",
+      t_next,
+      pmin(round(time + dt, 2), t_next - 0.01)
+    ),
     is_terminal = status != "continue"
   ) |>
-  dplyr::filter(cumsum(lag(is_terminal, default = FALSE)) == 0, .by = id) |>
-  mutate(time_to_event = max(tstop), .by = id) |>
-  dplyr::select(id, age, sbp, tstart, tstop, time_to_event, ascvd)
+  # 最初の終了イベント（event / censor）以降の計測を除外（Wide化でNAになる）
+  filter(cumsum(lag(is_terminal, default = FALSE)) == 0) |>
+  mutate(
+    fu_time = max(tstop),
+    fu_yn   = max(ascvd)
+  ) |>
+  ungroup()
 
-# データの確認
-head(sim_data)
+# ---------------------------------------------------------
+# 2. 添付画像と同じWide形式への変換（1人1行）
+# ---------------------------------------------------------
+sim_wide <- sim_long |>
+  select(id, age = base_age, visit, sbp, time, fu_time, fu_yn) |>
+  pivot_wider(
+    id_cols     = c(id, age, fu_time, fu_yn),
+    names_from  = visit,
+    values_from = c(sbp, time),
+    names_vary  = "slowest" # sbp_1, time_1, sbp_2, time_2... の順に並べる
+  ) |>
+  relocate(fu_time, fu_yn, .after = last_col())
 
-# 3. 時間依存性共変量のCox比例ハザード回帰
-cox_fit <- coxph(Surv(tstart, tstop, ascvd) ~ sbp + age, data = sim_data)
+# Wide形式データの確認
+print(sim_wide, n = 6, width = Inf)
+
+```
+
+- id: 患者ID
+- age: ベースライン年齢
+- sbp_1〜4: 1〜4回目のSBP測定値
+- time_1〜4: 1〜4回目のSBP測定したタイミング(年)
+- fu_time: 最終追跡時点までの追跡期間(年)
+- fu_yn: 最終追跡時点までのASCVDイベントの有無(1=event, 0=censor)    
+
+## 時間依存Coxの基本的な発想
+
+![](images/time_varying_image.drawio.svg)
+
+- [**時間で個人を分割して、各々を別人として考える**]{style="color: red;font-size: 1.2em;"}
+
+## 具体的なデータの整形
+
+![](images/dataset_convert.drawio.svg)
+
+```{r}
+# ---------------------------------------------------------
+# 3. Wide形式データから時間依存性Cox回帰を実行（tmergeを使用）
+# ---------------------------------------------------------
+# (A) 計測データ（sbp, time）を縦長に展開し、未計測のNA行を除く
+sbp_long <- sim_wide |>
+  select(id, matches("^(sbp|time)_\\d+$")) |>
+  pivot_longer(
+    cols      = -id,
+    names_to  = c(".value", "visit"),
+    names_sep = "_"
+  ) |>
+  filter(!is.na(sbp), !is.na(time))
+
+# (B) 1人1行のベース情報と計測データを tmerge() で結合
+base_df <- sim_wide |>
+  select(id, age, fu_time, fu_yn)
+
+cox_data <- tmerge(
+  data1 = base_df,
+  data2 = base_df,
+  id    = id,
+  ascvd = event(fu_time, fu_yn)
+) |>
+  tmerge(
+    data2 = sbp_long,
+    id    = id,
+    sbp   = tdc(time, sbp)
+  )
+
+# Counting Process形式になったデータを確認
+head(cox_data, 15)
+
+# (C) 時間依存性Cox比例ハザード回帰
+cox_fit <- coxph(Surv(tstart, tstop, ascvd) ~ sbp + age, data = cox_data)
 summary(cox_fit)
 
 ```
-    
 
-```
-
-- 横軸が時間、縦軸が `log{-log(S(t))}` のグラフ
-- これが平行の時には比例hazard性が保たれていると判断
-- わかりやすいのは元の曲線が交わっているか否か
-
-## 小括
 
 - 生存分析(time-to-event analysis)において、ある治療効果を定量的にみたい時にCox回帰が主流である
 - しかし、Cox回帰には複数の弱点がある

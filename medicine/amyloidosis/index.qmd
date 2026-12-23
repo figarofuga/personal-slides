@@ -117,9 +117,11 @@ knitr:
 ## Amyloidosisの診断
 
 ```{mermaid}
+%%| fig-align: center
+%%{init: {"htmlLabels": false, "flowchart": {"padding": 15}}}%%
 flowchart LR
-  A["Amyloidosisを疑う"] --> B["Clueとなる追加情報を集める"]
-  B --> C["AmyloidosisのTyping: 侵襲的検査"]
+  A["Amyloidosisを疑う"] --> B["Clueとなる<br/>追加情報を集める"]
+  B --> C["AmyloidosisのTyping<br/>侵襲的検査"]
 ```
 
 - Step by stepで考える
@@ -153,8 +155,6 @@ flowchart LR
 [@rheumDisClin2018_aa]
 
 ## AL amyloidosisの疾患シナリオ①
-
-<!-- TODO: 元スライドの side-by-side 比率と画像高さは簡略化。必要なら column 幅を調整する。 -->
 
 :::: columns
 ::: {.column width="60%"}
