@@ -1,14 +1,18 @@
 # A small integration check, including actual compilation and execution.
-stopifnot(renv::status()$synchronized)
-lock <- renv::lockfile_read("renv.lock")
-library <- normalizePath(renv::paths$library())
-for (package in names(lock$Packages)) {
-  # renv itself may be loaded through its cache symlink's resolved path.
-  expected <- file.path(library, package)
-  stopifnot(dir.exists(expected))
-  stopifnot(normalizePath(find.package(package)) == normalizePath(expected))
-  stopifnot(packageVersion(package) == package_version(lock$Packages[[package]]$Version))
+root <- normalizePath(Sys.getenv("PIXI_PROJECT_ROOT"), mustWork = TRUE)
+library_path <- normalizePath(file.path(root, ".rvenv/lib"), mustWork = TRUE)
+stopifnot(normalizePath(.libPaths()[1]) == library_path)
+lock <- read.delim(commandArgs(trailingOnly = TRUE)[1], colClasses = "character")
+stopifnot(as.character(getRversion()) == unique(lock$r_version))
+for (i in seq_len(nrow(lock))) {
+  package <- lock$package[i]
+  expected <- file.path(library_path, package)
+  if (normalizePath(find.package(package)) != expected ||
+      packageVersion(package) != package_version(lock$version[i])) {
+    stop("Unexpected library or version for ", package)
+  }
 }
+cat(nrow(lock), "locked R packages verified\n")
 packages <- c(
   "tidyverse", "tidymodels", "brms", "rstan", "rstanarm", "rmsb", "glmmTMB",
   "stochtree", "xgboost", "lightgbm", "httpgd", "languageserver", "sess",
@@ -20,9 +24,10 @@ for (package in packages) {
   cat(package, as.character(packageVersion(package)), "OK\n")
 }
 python <- reticulate::py_config()$python
-stopifnot(normalizePath(python) == normalizePath(Sys.getenv("RETICULATE_PYTHON")))
+stopifnot(normalizePath(python) == normalizePath(file.path(root, ".pixi/envs/default/bin/python")))
 reticulate::py_run_string("import numpy, pandas, scipy, sklearn")
-stopifnot(dir.exists(cmdstanr::cmdstan_path()))
+stopifnot(normalizePath(cmdstanr::cmdstan_path()) ==
+          normalizePath(file.path(root, ".pixi/envs/default/bin/cmdstan")))
 cat("CmdStan", as.character(cmdstanr::cmdstan_version()), "at", cmdstanr::cmdstan_path(), "\n")
 model_dir <- tempfile("stan-check-")
 dir.create(model_dir)

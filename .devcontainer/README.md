@@ -1,13 +1,9 @@
 # Docker Desktop・Codespacesでの開発
 
 ローカルではDocker DesktopのWSL2バックエンドでDev Containerを使います。
-GitHub Codespacesでも同じDockerfile・Pixi・renvの環境定義を使い、
+GitHub Codespacesでも同じDockerfile・Pixi・rigの環境定義を使い、
 iPadや他のPCからブラウザで開発できます。
 R・Python・Quarto・CmdStan・コンパイラはコンテナ内で復元します。
-
-環境定義は2026-10-17の`3316c2c`を基準とし、R 4.5.3と454個のRパッケージを使います。
-`restore-renv.R`などの復元・検証スクリプトはこの時点から使われているため維持し、
-参照されていなかった`radian-pixi.sh`は削除しています。
 
 ## 新しいWindows PCでの準備
 
@@ -80,7 +76,7 @@ bash .devcontainer/setup.sh
 ```
 
 復元後は起動中のRを再起動します。direnvを使っている場合は`direnv reload`も実行します。
-`pixi.toml`・`pixi.lock`・`renv.lock`・`.Rprofile`・`renv/`・`scripts/`・
+`pixi.toml`・`pixi.lock`・`rproj.toml`・`rproj.lock`・`.Rprofile`・`.Renviron`・`.rvenvlib/`・`scripts/`・
 `.devcontainer/`を同じGitリビジョンで取得してください。
 
 ## 以前の構成からDocker Desktopへ切り替える場合
@@ -120,7 +116,7 @@ Pixiの初期化後にセットアップを再実行します。
 
 `.pixi`は`${localWorkspaceFolderBasename}-pixi`という名前のボリュームに保存します。
 ローカルではフォルダー名が`pixi-test`なら`pixi-test-pixi`です。
-ボリュームを残した通常の再構築では、Pixi環境・Rライブラリ・renvキャッシュを再利用します。
+ボリュームを残した通常の再構築では、Pixi環境・rig管理のR本体とプロジェクトライブラリを再利用します。
 新しいPCや新しいCodespaceには、そのキャッシュがない前提で復元してください。
 同じ名前のフォルダーを同じDocker環境で複数使うとボリューム名が重なるため、
 異なる環境を並行して使う場合はフォルダー名も分けます。
@@ -131,31 +127,11 @@ CodespacesのFull Rebuildなどでボリュームが失われた場合も、環�
 `hostRequirements`だけでDockerに割り当てるCPUやメモリが増えるわけではありません。
 対応環境は`linux-64`です。Apple Siliconではamd64のエミュレーションを使います。
 
-Rパッケージの取得先は`.Rprofile`のP3M portableバイナリのURLを使います。
-ライブラリ・キャッシュ・ダウンロード先は`.pixi/`内のP3M専用ディレクトリです。
-プラットフォームごとのサブディレクトリは、この構成のrenvが自動で選びます。
-詳細は[ルートREADMEのパッケージ取得元](../README.md#パッケージの取得元)を参照してください。
+コンテナ内ではホストとは別の `.rvenv` と `~/.local/share/rig` をボリュームに保存します。
+Rのバージョンとパッケージの取得元は[ルートREADME](../README.md#パッケージの取得元)を参照してください。
 
-R・Python・Stan・Quartoを含む統合検証は、復元後に次を実行します。
+統合検証を単独で実行する場合は次のコマンドを使用します。
 
 ```bash
 pixi run --as-is check
 ```
-
-復元から統合検証までまとめて行う場合は`bash .devcontainer/setup.sh --check`を使います。
-進捗と失敗時の出力は`.devcontainer/setup.log`に追記されます。
-Dockerのビルド段階で失敗した場合は、ローカルではDev Containersのログ、
-Codespacesでは作成ログを確認してください。
-
-## 検証の記録
-
-[P3M移行の検証結果](p3m-validation.md)に、2026-10-12のWSL2環境での
-R・Python・Stan・Quartoの検証を記録しています。
-2026-10-25には、移行前のwslc環境で全458パッケージのバージョン・
-ライブラリの参照先・名前空間の読み込みと、SVG/PNG描画・QuartoのR/Python実行を確認しました。
-その結果は、Docker Desktopに戻した構成やCodespacesでの動作確認を意味しません。
-現在のロックは10月17日の454パッケージに戻しており、上記458パッケージのロックとは異なります。
-10月17日の設定へ戻した後、WSL2側の既存ライブラリをロックに揃え、
-`renv::status()`の整合性と`jsonlite 2.0.0`の読み込みを確認しました。
-VS Code R拡張の関数一覧取得処理（`getAliases.R`）も正常終了しています。
-Docker Desktopでの再ビルド、Codespaces実機、iPadでの操作は今回は実施していません。

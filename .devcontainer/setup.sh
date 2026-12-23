@@ -30,15 +30,17 @@ if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
   exit 1
 fi
 
-if [[ ! -f pixi.toml || ! -f pixi.lock || ! -f renv.lock || ! -f renv/activate.R ]]; then
-  echo "Restore pixi.toml, pixi.lock, renv.lock, and renv/ from the same revision." >&2
+if [[ ! -f pixi.toml || ! -f pixi.lock || ! -f rproj.toml || ! -f rproj.lock || ! -f .Renviron ]]; then
+  echo "Restore pixi.toml, pixi.lock, rproj.toml, rproj.lock, and .Renviron from the same revision." >&2
   exit 1
 fi
 
-mkdir -p .pixi
-if [[ ! -w .pixi ]]; then
-  sudo chown "$(id -u):$(id -g)" .pixi
-fi
+for directory in .pixi .rvenv "$HOME/.local/share/rig"; do
+  mkdir -p "$directory"
+  if [[ ! -w "$directory" ]]; then
+    sudo chown "$(id -u):$(id -g)" "$directory"
+  fi
+done
 
 # Fail on a stale lock; never resolve newer versions during setup.
 step="pixi install --locked"
@@ -52,7 +54,7 @@ if $base_only; then
   exit 0
 fi
 
-# Re-running restore reuses installed packages and the persistent renv cache.
+# Re-running restore reuses installed packages and the rig cache.
 step="R package restore"
 echo "[$(date -Is)] $step (first restore can take hours)"
 pixi run --as-is restore
