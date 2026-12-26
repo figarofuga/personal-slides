@@ -237,6 +237,17 @@ bibliography: references.bib
 
 ![](images/andromeda_protocol.png){fig-alt="ANDROMEDA-SHOCK trialの治療プロトコル"}
 
+## 余談～より患者の血行動態に依存したプロトコルを使う方法
+
+![](images/andromeda_shock2_protocol.png){fig-alt="ANDROMEDA-SHOCK2 trialの治療プロトコル"}
+
+- ANDROMEDA-Shock 2 trialではCRTを目指した患者の血行動態に応じたProtocol(CRT-PHR)で蘇生を行っている
+- この介入で輸液量は595 mL vs 847 mL; 投与量の差は−251 mL [95% CI, −316 to −187]
+  - 初期輸液を最低1000mL以上入れている患者である事は注意
+- 院内死亡 + 臓器サポート日数 + 入院日数のWin ratioでCRT-PHRが良好
+  - ただし、メインは臓器サポート日数のみでハードアウトカムは変化なし(死亡率は26.5% vs. 26.6%)
+- 15%がProtocol違反であり難しい印象[@ANDROMEDA-SHOCK-2-zl]
+- 正直、複雑な事をしているのでCRTの良さが死んでいる気がする
 
 ## 小括
 

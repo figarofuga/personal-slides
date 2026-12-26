@@ -33,6 +33,7 @@ knitr:
     dev: svglite
     fig-format: svg
 bibliography: references.bib
+csl: jama.csl
 ---
 
 ```{css}
@@ -394,8 +395,11 @@ https://www.icrp.org/docs/P84_Japanese.pdf
   - WBCも自然に上昇しているため診断が難しい
 - 診断はUS → 単純MRI → 造影CT[@rebarber2026appendicitis]
 
-<!-- Todo：Tabにする -->
-## 超音波
+## 妊婦の虫垂炎疑いの検査モダリティ
+
+::: {.panel-tabset}
+
+### 超音波
 
 ![](images/pregnancy_appendicitis.png)
 [@rebarber2026appendicitis]
@@ -403,13 +407,21 @@ https://www.icrp.org/docs/P84_Japanese.pdf
 - 感度 0.72 (95% CI 0.45-0.92) / 特異度 0.95 (95% CI 0.84-0.99)
 - 見えなかったときに除外は出来ない
 
-## 単純MRI
-感度 96.8% (95% CI 89-99.6)/ 特異度 99.2% (95% CI 98.2-99.8)[@rebarber2026appendicitis]
+### 単純MRI
 
-## 造影CT
+- 感度 96.8% (95% CI 89-99.6)/ 特異度 99.2% (95% CI 98.2-99.8)
+- かなり精度は良いが、自分が夜間ERでは読めない気がする
+[@rebarber2026appendicitis]
 
-- UptoDateによると、プロトコルを変えれば胎児被曝を3mGy未満に出来る(一般的なプロトコルだと20-40mGy)
+
+### 造影CT
+
 - 感度0.99 (95% CI 0.96-1.00) / 特異度 0.91 (0.75-0.97)[@rebarber2026appendicitis]
+- UptoDateによると、プロトコルを変えれば胎児被曝を3mGy未満に出来る(一般的なプロトコルだと20-40mGy)
+- 聞いたところ、当院には特異的なプロトコル存在しないと
+
+:::
+
 
 ## 気管支喘息の患者 {.case}
 
@@ -478,15 +490,35 @@ DVTの場合
 
 ## DVT/PEの治療
 
-UFH, 10,000 units or more SC every 12 hours in doses adjusted to target aPTT in the therapeutic range (1.5– 2.5 x control) 6 hours after injection[@acog2018-lt]
-
-3-6か月治療量→その後は予防量に出来るらしいが、専門家と適宜相談[@acog2018-lt]
-
 - 治療はHeparin
-  - DVT: 5000U → 10000-15000 U/day
-  - PE: UFH 5000U → 31200 U/day
+  - 海外だとLMWHだが日本だと(少なくともERなら)UFHになると思う
+- 3-6か月治療量→その後は予防量に出来るらしいが、専門家と適宜相談[@acog2018-lt]
 
-正直、PEは多すぎる気はする
+  
+
+::: columns
+::: {.column width="50%"}
+### 海外のガイドライン
+
+- 海外のガイドラインだと10,000 Uあるいは皮下注を12時間毎で6時間毎のAPTTを1.5-2.5倍(50-80くらい)を目指す[@acog2018-lt]
+
+:::
+
+::: {.column width="50%"}
+### 日本のガイドライン
+
+- DVT: 5000U → 10,000-15,000 U/day
+- PE: UFH 5000U → 31,200 U/day[@jsog2020obstetric]
+
+:::
+:::
+
+::: {.callout-note}
+
+- 正直、日本のガイドラインのPEの推奨は多すぎる気はする
+- この量でやるなら6時間毎くらいのチェックは必須
+
+:::
 
 
 ## Thank you for your listening!!

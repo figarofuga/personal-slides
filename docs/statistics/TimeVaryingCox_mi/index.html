@@ -248,6 +248,8 @@ Nozomi Niimi <a href="https://orcid.org/0000-0002-6909-0740" class="quarto-title
 <li><a href="#/速習cox-proportional-hazard-analysis" id="/toc-速習cox-proportional-hazard-analysis">速習：Cox proportional hazard analysis</a></li>
 <li><a href="#/時間依存性cox回帰とその種類" id="/toc-時間依存性cox回帰とその種類">時間依存性Cox回帰とその種類</a></li>
 <li><a href="#/時間依存性coxの実際の解析方法" id="/toc-時間依存性coxの実際の解析方法">時間依存性Coxの実際の解析方法</a></li>
+<li><a href="#/rmstの基礎" id="/toc-rmstの基礎">RMSTの基礎</a></li>
+<li><a href="#/実践-rmst" id="/toc-実践-rmst">実践 RMST</a></li>
 <li><a href="#/実際の論文でのrmstの使い方" id="/toc-実際の論文でのrmstの使い方">実際の論文でのRMSTの使い方</a></li>
 </ul>
 </nav>
@@ -393,25 +395,37 @@ h(t \mid \mathbf{x}) = h_0(t)\exp\left(\beta_1 x_1 + \beta_2 x_2 + \cdots + \bet
 <div class="cell">
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 40 × 12
-      id   age sbp_1 time_1 sbp_2 time_2 sbp_3 time_3 sbp_4 time_4 fu_time fu_yn
-   &lt;int&gt; &lt;int&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;
- 1     1    43  120.      0  130.   5.11  126.   9.73  142.   14.6   20        0
- 2     2    47  166       0   NA   NA      NA   NA      NA    NA      1.98     1
- 3     3    57  138.      0  136.   4.52  152.  10.1   142.   15.0   16.0      1
- 4     4    41  123.      0  117.   4.85  126.  10.2   133.   15.1   15.7      0
- 5     5    55  147.      0   NA   NA      NA   NA      NA    NA      2.27     0
- 6     6    49  109.      0  100.   5.22  115.   9.81  113.   15.1   20        0
- 7     7    40  150.      0   NA   NA      NA   NA      NA    NA      3.08     1
- 8     8    65  138.      0  128    4.72  119.  10.3   155.   15.1   18.6      1
- 9     9    45  141.      0  137.   5.34  141.   9.91  152.   14.8   20        0
-10    10    63  122.      0  131.   4.97  131   10.4   124.   14.9   20        0
-11    11    65  164.      0  146.   4.65   NA   NA      NA    NA      8.97     1
-12    12    57  187.      0   NA   NA      NA   NA      NA    NA      0.1      1
-13    13    65  130.      0   NA   NA      NA   NA      NA    NA      4.75     0
-14    14    41  141.      0   NA   NA      NA   NA      NA    NA      3.47     1
-15    15    45  163.      0   NA   NA      NA   NA      NA    NA      3.75     1
-# ℹ 25 more rows</code></pre>
+     id   age sbp_1 time_1 sbp_2 time_2 sbp_3 time_3 sbp_4 time_4 fu_time fu_yn
+  &lt;int&gt; &lt;int&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;
+1     1    43  120.      0  130.   5.11  126.   9.73  142.   14.6   20        0
+2     2    47  166       0   NA   NA      NA   NA      NA    NA      1.98     1
+3     3    57  138.      0  136.   4.52  152.  10.1   142.   15.0   16.0      1
+4     4    41  123.      0  117.   4.85  126.  10.2   133.   15.1   15.7      0
+5     5    55  147.      0   NA   NA      NA   NA      NA    NA      2.27     0
+6     6    49  109.      0  100.   5.22  115.   9.81  113.   15.1   20        0
+# ℹ 34 more rows</code></pre>
 </div>
+</div>
+<ul>
+<li>id: 患者ID</li>
+<li>age: ベースライン年齢</li>
+<li>sbp_1〜4: 1〜4回目のSBP測定値</li>
+<li>time_1〜4: 1〜4回目のSBP測定したタイミング(年)</li>
+<li>fu_time: 最終追跡時点までの追跡期間(年)</li>
+<li>fu_yn: 最終追跡時点までのASCVDイベントの有無(1=event, 0=censor)</li>
+</ul>
+</section>
+<section id="時間依存coxの基本的な発想" class="slide level2">
+<h2>時間依存Coxの基本的な発想</h2>
+
+<img data-src="images/time_varying_image.drawio.svg" class="r-stretch"><ul>
+<li><span style="color: red;font-size: 1.2em;"><strong>時間で個人を分割して、各々を別人として考える</strong></span></li>
+</ul>
+</section>
+<section id="具体的なデータの整形" class="slide level2">
+<h2>具体的なデータの整形</h2>
+
+<img data-src="images/dataset_convert.drawio.svg" class="r-stretch"><div class="cell">
 <div class="cell-output cell-output-stdout">
 <pre><code>   id age fu_time fu_yn tstart tstop ascvd   sbp
 1   1  43   20.00     0   0.00  5.11     0 120.5
@@ -452,422 +466,537 @@ Wald test            = 29.74  on 2 df,   p=3e-07
 Score (logrank) test = 37.59  on 2 df,   p=7e-09</code></pre>
 </div>
 </div>
-<pre><code>
-- 横軸が時間、縦軸が `log{-log(S(t))}` のグラフ
-- これが平行の時には比例hazard性が保たれていると判断
-- わかりやすいのは元の曲線が交わっているか否か
+<ul>
+<li>生存分析(time-to-event analysis)において、ある治療効果を定量的にみたい時にCox回帰が主流である</li>
+<li>しかし、Cox回帰には複数の弱点がある
+<ul>
+<li>Hazard ratioの数値の解釈が難しい</li>
+<li>比例ハザード性が保たれない時に回帰が行えない</li>
+</ul></li>
+<li>どうやって解決すればいい？</li>
+<li>こういう時に<span style="color: red;font-size: 1.2em;"><strong>RMST！！</strong></span></li>
+</ul>
+</section></section>
+<section>
+<section id="rmstの基礎" class="title-slide slide level1 center">
+<h1>RMSTの基礎</h1>
 
-## 小括
+</section>
+<section id="rmstとは" class="slide level2">
+<h2>RMSTとは</h2>
 
-- 生存分析(time-to-event analysis)において、ある治療効果を定量的にみたい時にCox回帰が主流である
-- しかし、Cox回帰には複数の弱点がある
-  - Hazard ratioの数値の解釈が難しい
-  - 比例ハザード性が保たれない時に回帰が行えない
-- どうやって解決すればいい？
-- こういう時に[**RMST！！**]{style="color: red;font-size: 1.2em;"}
+<img data-src="index_files/figure-revealjs/unnamed-chunk-7-1.svg" width="960" class="r-stretch"><div class="columns">
+<div class="column" style="width:52%;">
+<ul>
+<li>Restricted Mean Survival Timeの略</li>
+<li>ある特定の時間（τ）までの生存曲線の下の面積を計測したもの
+<ul>
+<li>全時間を積分すると平均生存時間になる</li>
+<li>τまでの生存曲線の上の面積を計測したものはRestricted mean time loss(RMTL)</li>
+</ul></li>
+<li>近年、がん領域の研究でよく使われるようになっている</li>
+</ul>
+</div></div>
+</section>
+<section id="rmstを用いた群間比較" class="slide level2 scrollable">
+<h2>RMSTを用いた群間比較</h2>
+<p><span class="math display">\[\mu_\tau = \int_0^\tau S(t)\,\mathrm{d}t\]</span></p>
+<p>とした時に 1. RMSTの差 <span class="math display">\[\mu_\tau(1) - \mu_\tau(0)\]</span></p>
+<ol start="2" type="1">
+<li>RMSTの比率(Ratio)</li>
+</ol>
+<p><span class="math display">\[\mu_\tau(1) / \mu_\tau(0)\]</span></p>
+<ol start="3" type="1">
+<li>RMTLの比率(Ratio)</li>
+</ol>
+<p><span class="math display">\[\{\tau - \mu_\tau(1)\} / \{\tau - \mu_\tau(0)\}\]</span></p>
+<ul>
+<li><p>τまでの時間の平均値</p></li>
+<li><p>比較には各々の治療群のRMSTの差や比をとる事が可能</p></li>
+<li><p>多変量回帰として種々の因子の調整も可能</p></li>
+</ul>
+</section>
+<section id="rmstの差の直観的理解" class="slide level2">
+<h2>RMSTの差の直観的理解</h2>
 
-# RMSTの基礎
+<img data-src="images/rmst_diff_image.png" class="r-stretch"><p><span class="citation" data-cites="Harhay2018-te">(<a href="#/references" role="doc-biblioref" onclick=""><strong>Harhay2018-te?</strong></a>)</span></p>
+<ul>
+<li>この差の面積を考えてよい</li>
+<li>途中で交差するとその分を引き算する</li>
+</ul>
+</section>
+<section id="hrとrmstの関係" class="slide level2">
+<h2>HRとRMSTの関係</h2>
 
-## RMSTとは
+<img data-src="images/aim_rmst_image.png" alt="HRとRMSTの関係" class="r-stretch"></section>
+<section id="rmstは何がいいの限界は" class="slide level2">
+<h2>RMSTは何がいいの？限界は？</h2>
+<ul>
+<li>RMSTでは、複数の異なる研究の比較の時にフォローアップ時間が違っていても比較が可能とされる</li>
+<li>臨床的解釈として「ある時間まで追跡した時の平均生存時間」という風に解釈が可能</li>
+<li>例：薬を飲むと、10年後には1年間の寿命伸延効果があります</li>
+<li>一番の注意点は、特定の時間τを臨床的に意味がある数字にする事</li>
+<li>τが決められない時は長めの時間をとるのがベター</li>
+</ul>
+</section>
+<section id="ハザードとの比較" class="slide level2">
+<h2>ハザードとの比較</h2>
+<table class="caption-top" style="width:99%;">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 35%">
+<col style="width: 52%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>RMSTの差</th>
+<th>Hazard ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>評価するもの</td>
+<td>境界時間(τ)内で、平均生存時間がどの程度延長するか</td>
+<td>リスクがどれほど減るか</td>
+</tr>
+<tr class="even">
+<td>メリット</td>
+<td><ul>
+<li><p>比例ハザード性が成立しない状況でも使える</p></li>
+<li><p>臨床的に解釈・説明がしやすい</p></li>
+<li><p>境界時間が一致している時に他試験との比較が容易</p></li>
+</ul></td>
+<td><ul>
+<li><p>比例ハザード性が成立していたら検出力が高い</p></li>
+<li><p>全ての時間のデータを利用できる(RMSTはτまでの時間のデータしか使っていない)</p></li>
+</ul></td>
+</tr>
+<tr class="odd">
+<td>デメリット</td>
+<td><ul>
+<li>境界時間τについて明確な根拠が必要</li>
+</ul></td>
+<td><ul>
+<li><p>比例ハザード性が成立していない時の解釈は困難</p></li>
+<li><p>臨床的に解釈・説明がしにくい</p></li>
+</ul></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="評価指標の比較" class="slide level2 scrollable">
+<h2>評価指標の比較</h2>
+<table class="caption-top" style="width:98%;">
+<colgroup>
+<col style="width: 7%">
+<col style="width: 10%">
+<col style="width: 17%">
+<col style="width: 16%">
+<col style="width: 26%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>評価指標</th>
+<th>時間</th>
+<th>意味</th>
+<th>利点</th>
+<th>欠点</th>
+<th>特に適した状況</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HR</td>
+<td>フォロー期間全部</td>
+<td>ある瞬間でのRiskの変化率の比率</td>
+<td>フォロー期間全部の情報を使える</td>
+<td>直観的理解が困難<br>発症率が低いと広いCIになる</td>
+<td>研究：比例ハザードがある状況（非劣勢以外）</td>
+</tr>
+<tr class="even">
+<td>ARR</td>
+<td>ある特定の期間</td>
+<td>ある瞬間でのEvent freeの絶対差</td>
+<td>KM曲線から計算可能</td>
+<td>KM曲線の形の差を捉えられない</td>
+<td>研究と臨床：治療のインパクトの説明</td>
+</tr>
+<tr class="odd">
+<td>NNT</td>
+<td>ある特定の期間</td>
+<td><code>1 / ARR</code></td>
+<td>KM曲線から計算可能</td>
+<td>患者への説明が困難<br>KM曲線の形の差を捉えられない</td>
+<td>研究：介入の効果や有害事象への説明</td>
+</tr>
+<tr class="even">
+<td>中央生存時間の差</td>
+<td>各々のグループである一点</td>
+<td>各グループで生存率が50%になる時間の差</td>
+<td>KM曲線から計算可能<br>Robust</td>
+<td>Sample sizeやイベント率が低いと計算不可能</td>
+<td>研究：大規模研究や長期の研究、高いイベント率の研究</td>
+</tr>
+<tr class="odd">
+<td>RMST</td>
+<td>ある特定の期間</td>
+<td>ある期間における平均イベントフリーの延長効果</td>
+<td>直観的<br>非劣勢試験でも狭いCIで計算できる</td>
+<td>決めた期間より先について解釈できない<br>KM曲線の形の差を捉えられない</td>
+<td>研究と臨床：治療のインパクトの説明</td>
+</tr>
+</tbody>
+</table>
+</section></section>
+<section>
+<section id="実践-rmst" class="title-slide slide level1 center">
+<h1>実践 RMST</h1>
 
+</section>
+<section id="胃がんデータの生存曲線" class="slide level2">
+<h2>胃がんデータの生存曲線</h2>
 
-::: {.cell}
-::: {.cell-output-display}
-![](index_files/figure-revealjs/unnamed-chunk-6-1.svg){width=960}
-:::
-:::
+<img data-src="index_files/figure-revealjs/unnamed-chunk-8-1.svg" width="960" class="r-stretch"><ul>
+<li>胃がんに対して化学療法 vs.&nbsp;化学療法 + 放射線治療をしたRCT</li>
+<li>有名なnon proportional hazardの例 <span class="citation" data-cites="GastrointestinalTumorStudyGroup1982">(<a href="#/references" role="doc-biblioref" onclick=""><strong>GastrointestinalTumorStudyGroup1982?</strong></a>)</span></li>
+</ul>
+</section>
+<section id="τ決定の重要性" class="slide level2">
+<h2>τ決定の重要性</h2>
+<div class="cell hidden">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb5" data-startfrom="589" data-source-offset="-1"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 588;"><span id="cb5-589"><a></a>km <span class="op">=</span> <span class="fu">transpose</span>(km_data)</span>
+<span id="cb5-590"><a></a></span>
+<span id="cb5-591"><a></a>stats <span class="op">=</span> <span class="fu">transpose</span>(rmst_data)</span>
+<span id="cb5-592"><a></a></span>
+<span id="cb5-593"><a></a>positive <span class="op">=</span> <span class="st">"#0072B2"</span></span>
+<span id="cb5-594"><a></a></span>
+<span id="cb5-595"><a></a>negative <span class="op">=</span> <span class="st">"#D55E00"</span></span>
+<span id="cb5-596"><a></a></span>
+<span id="cb5-597"><a></a>fmt <span class="op">=</span> (x<span class="op">,</span> digits <span class="op">=</span> <span class="dv">2</span>) <span class="kw">=&gt;</span> <span class="bu">Number</span>(x)<span class="op">.</span><span class="fu">toFixed</span>(digits)</span>
+<span id="cb5-598"><a></a></span>
+<span id="cb5-599"><a></a>fmtP <span class="op">=</span> p <span class="kw">=&gt;</span> p <span class="op">&lt;</span> <span class="fl">0.001</span> <span class="op">?</span> <span class="st">"&lt; 0.001"</span> <span class="op">:</span> p<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">3</span>)</span>
+<span id="cb5-600"><a></a></span>
+<span id="cb5-601"><a></a>kmAnnotation <span class="op">=</span> {</span>
+<span id="cb5-602"><a></a>  <span class="kw">const</span> [d] <span class="op">=</span> <span class="fu">transpose</span>(km_comparison)<span class="op">;</span></span>
+<span id="cb5-603"><a></a>  <span class="cf">return</span> [</span>
+<span id="cb5-604"><a></a>    { <span class="dt">y</span><span class="op">:</span> <span class="fl">0.95</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="vs">`Log-rank p値: </span><span class="sc">${</span><span class="fu">fmtP</span>(d<span class="op">.</span><span class="at">logrank_p</span>)<span class="sc">}</span><span class="vs">`</span> }<span class="op">,</span></span>
+<span id="cb5-605"><a></a>    { <span class="dt">y</span><span class="op">:</span> <span class="fl">0.87</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="vs">`Cox PH HR: </span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr</span>)<span class="sc">}</span><span class="vs"> (95% CI </span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr_lower</span>)<span class="sc">}</span><span class="vs">–</span><span class="sc">${</span><span class="fu">fmt</span>(d<span class="op">.</span><span class="at">hr_upper</span>)<span class="sc">}</span><span class="vs">)`</span> }</span>
+<span id="cb5-606"><a></a>  ]<span class="op">;</span></span>
+<span id="cb5-607"><a></a>}</span>
+<span id="cb5-608"><a></a></span>
+<span id="cb5-609"><a></a><span class="co">// KM曲線の各水平区間</span></span>
+<span id="cb5-610"><a></a>intervals <span class="op">=</span> km<span class="op">.</span><span class="fu">slice</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">-</span><span class="dv">1</span>)<span class="op">.</span><span class="fu">map</span>((d<span class="op">,</span> i) <span class="kw">=&gt;</span> ({</span>
+<span id="cb5-611"><a></a>  <span class="dt">start</span><span class="op">:</span> d<span class="op">.</span><span class="at">time</span><span class="op">,</span></span>
+<span id="cb5-612"><a></a>  <span class="dt">end</span><span class="op">:</span> km[i <span class="op">+</span> <span class="dv">1</span>]<span class="op">.</span><span class="at">time</span><span class="op">,</span></span>
+<span id="cb5-613"><a></a>  <span class="dt">s0</span><span class="op">:</span> d<span class="op">.</span><span class="at">s0</span><span class="op">,</span></span>
+<span id="cb5-614"><a></a>  <span class="dt">s1</span><span class="op">:</span> d<span class="op">.</span><span class="at">s1</span></span>
+<span id="cb5-615"><a></a>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
 
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
 
-::::::: columns
-:::::: {.column width="52%"}
-- Restricted Mean Survival Timeの略
-- ある特定の時間（τ）までの生存曲線の下の面積を計測したもの
-  - 全時間を積分すると平均生存時間になる
-  - τまでの生存曲線の上の面積を計測したものはRestricted mean time loss(RMTL)
-- 近年、がん領域の研究でよく使われるようになっている
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-3" data-nodetype="declaration">
 
-::::::
-:::::::
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-4" data-nodetype="declaration">
 
-## RMSTを用いた群間比較
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-5" data-nodetype="declaration">
 
-$$\mu_\tau = \int_0^\tau S(t)\,\mathrm{d}t$$
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-6" data-nodetype="declaration">
 
-とした時に 1. RMSTの差 $$\mu_\tau(1) - \mu_\tau(0)$$
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-7" data-nodetype="declaration">
 
-2.  RMSTの比率(Ratio)
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-1-8" data-nodetype="declaration">
 
-$$\mu_\tau(1) / \mu_\tau(0)$$
-
-3.  RMTLの比率(Ratio)
-
-$$\{\tau - \mu_\tau(1)\} / \{\tau - \mu_\tau(0)\}$$
-
-- τまでの時間の平均値
-
-- 比較には各々の治療群のRMSTの差や比をとる事が可能
-
-- 多変量回帰として種々の因子の調整も可能
-
-## RMSTの差の直観的理解
-
-![](images/rmst_diff_image.png)
-
-[@Harhay2018-te]
-
-- この差の面積を考えてよい
-- 途中で交差するとその分を引き算する
-
-## HRとRMSTの関係
-
-![](images/aim_rmst_image.png){fig-alt="HRとRMSTの関係"}
-
-
-## RMSTは何がいいの？限界は？
-
-- RMSTでは、複数の異なる研究の比較の時にフォローアップ時間が違っていても比較が可能とされる
-- 臨床的解釈として「ある時間まで追跡した時の平均生存時間」という風に解釈が可能
-- 例：薬を飲むと、10年後には1年間の寿命伸延効果があります
-- 一番の注意点は、特定の時間τを臨床的に意味がある数字にする事
-- τが決められない時は長めの時間をとるのがベター
-
-## ハザードとの比較
-
-+----------------+---------------------------------------------------+-----------------------------------------------------------------------------+
-|                | RMSTの差                                          | Hazard ratio                                                                |
-+================+===================================================+=============================================================================+
-| 評価するもの   | 境界時間(τ)内で、平均生存時間がどの程度延長するか | リスクがどれほど減るか                                                      |
-+----------------+---------------------------------------------------+-----------------------------------------------------------------------------+
-| メリット       | - 比例ハザード性が成立しない状況でも使える        | - 比例ハザード性が成立していたら検出力が高い                                |
-|                |                                                   |                                                                             |
-|                | - 臨床的に解釈・説明がしやすい                    | - 全ての時間のデータを利用できる(RMSTはτまでの時間のデータしか使っていない) |
-|                |                                                   |                                                                             |
-|                | - 境界時間が一致している時に他試験との比較が容易  |                                                                             |
-+----------------+---------------------------------------------------+-----------------------------------------------------------------------------+
-| デメリット     | - 境界時間τについて明確な根拠が必要               | - 比例ハザード性が成立していない時の解釈は困難                              |
-|                |                                                   |                                                                             |
-|                |                                                   | - 臨床的に解釈・説明がしにくい                                              |
-+----------------+---------------------------------------------------+-----------------------------------------------------------------------------+
-
-
-
-## 評価指標の比較 {.scrollable}
-
-+------------------+--------------------------+----------------------------------------------+--------------------------------------------+----------------------------------------------------------------------+----------------------------------------------------+
-| 評価指標         | 時間                     | 意味                                         | 利点                                       | 欠点                                                                 | 特に適した状況                                     |
-+==================+==========================+==============================================+============================================+======================================================================+====================================================+
-| HR               | フォロー期間全部         | ある瞬間でのRiskの変化率の比率               | フォロー期間全部の情報を使える             | 直観的理解が困難&lt;br&gt;発症率が低いと広いCIになる                       | 研究：比例ハザードがある状況（非劣勢以外）         |
-+------------------+--------------------------+----------------------------------------------+--------------------------------------------+----------------------------------------------------------------------+----------------------------------------------------+
-| ARR              | ある特定の期間           | ある瞬間でのEvent freeの絶対差               | KM曲線から計算可能                         | KM曲線の形の差を捉えられない                                         | 研究と臨床：治療のインパクトの説明                 |
-+------------------+--------------------------+----------------------------------------------+--------------------------------------------+----------------------------------------------------------------------+----------------------------------------------------+
-| NNT              | ある特定の期間           | `1 / ARR`                                    | KM曲線から計算可能                         | 患者への説明が困難&lt;br&gt;KM曲線の形の差を捉えられない                   | 研究：介入の効果や有害事象への説明                 |
-+------------------+--------------------------+----------------------------------------------+--------------------------------------------+----------------------------------------------------------------------+----------------------------------------------------+
-| 中央生存時間の差 | 各々のグループである一点 | 各グループで生存率が50%になる時間の差        | KM曲線から計算可能&lt;br&gt;Robust               | Sample sizeやイベント率が低いと計算不可能                            | 研究：大規模研究や長期の研究、高いイベント率の研究 |
-+------------------+--------------------------+----------------------------------------------+--------------------------------------------+----------------------------------------------------------------------+----------------------------------------------------+
-| RMST             | ある特定の期間           | ある期間における平均イベントフリーの延長効果 | 直観的&lt;br&gt;非劣勢試験でも狭いCIで計算できる | 決めた期間より先について解釈できない&lt;br&gt;KM曲線の形の差を捉えられない | 研究と臨床：治療のインパクトの説明                 |
-+------------------+--------------------------+----------------------------------------------+--------------------------------------------+----------------------------------------------------------------------+----------------------------------------------------+
-
-# 実践 RMST
-
-## 胃がんデータの生存曲線
-
-
-::: {.cell}
-::: {.cell-output-display}
-![](index_files/figure-revealjs/unnamed-chunk-7-1.svg){width=960}
-:::
-:::
-
-
-- 胃がんに対して化学療法 vs. 化学療法 + 放射線治療をしたRCT
-- 有名なnon proportional hazardの例
-[@GastrointestinalTumorStudyGroup1982]
-
-## τ決定の重要性
-
-
-::: {.cell}
-
-:::
-
-
-```{ojs}
-//| output: false
-
-km = transpose(km_data)
-
-stats = transpose(rmst_data)
-
-positive = "#0072B2"
-
-negative = "#D55E00"
-
-fmt = (x, digits = 2) =&gt; Number(x).toFixed(digits)
-
-fmtP = p =&gt; p &lt; 0.001 ? "&lt; 0.001" : p.toFixed(3)
-
-kmAnnotation = {
-  const [d] = transpose(km_comparison);
-  return [
-    { y: 0.95, label: `Log-rank p値: ${fmtP(d.logrank_p)}` },
-    { y: 0.87, label: `Cox PH HR: ${fmt(d.hr)} (95% CI ${fmt(d.hr_lower)}–${fmt(d.hr_upper)})` }
-  ];
-}
-
-// KM曲線の各水平区間
-intervals = km.slice(0, -1).map((d, i) =&gt; ({
-  start: d.time,
-  end: km[i + 1].time,
-  s0: d.s0,
-  s1: d.s1
-}))</code></pre>
+</div>
+</div>
+</div>
+</div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb6" data-startfrom="573" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 572;"><span id="cb6-573"><a></a>viewof tau <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">200</span><span class="op">,</span> <span class="dv">1700</span>]<span class="op">,</span> {</span>
-<span id="cb6-574"><a></a>  <span class="dt">step</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span></span>
-<span id="cb6-575"><a></a>  <span class="dt">value</span><span class="op">:</span> <span class="dv">1100</span><span class="op">,</span></span>
-<span id="cb6-576"><a></a>  <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
-<span id="cb6-577"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb6" data-startfrom="618" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 617;"><span id="cb6-618"><a></a>viewof tau <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">200</span><span class="op">,</span> <span class="dv">1700</span>]<span class="op">,</span> {</span>
+<span id="cb6-619"><a></a>  <span class="dt">step</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span></span>
+<span id="cb6-620"><a></a>  <span class="dt">value</span><span class="op">:</span> <span class="dv">1100</span><span class="op">,</span></span>
+<span id="cb6-621"><a></a>  <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
+<span id="cb6-622"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
-<div id="ojs-cell-1" data-nodetype="declaration">
+<div id="ojs-cell-2" data-nodetype="declaration">
 
 </div>
 </div>
 </div>
 <div class="cell hidden">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb7" data-startfrom="608" data-source-offset="-1"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 607;"><span id="cb7-608"><a></a>current <span class="op">=</span> stats<span class="op">.</span><span class="fu">find</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span> <span class="op">===</span> tau)</span>
-<span id="cb7-609"><a></a></span>
-<span id="cb7-610"><a></a><span class="co">// τをまたぐ最後の区間はτで切る</span></span>
-<span id="cb7-611"><a></a>area <span class="op">=</span> intervals</span>
-<span id="cb7-612"><a></a>  <span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">start</span> <span class="op">&lt;</span> tau)</span>
-<span id="cb7-613"><a></a>  <span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({</span>
-<span id="cb7-614"><a></a>    <span class="op">...</span>d<span class="op">,</span></span>
-<span id="cb7-615"><a></a>    <span class="dt">end</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(d<span class="op">.</span><span class="at">end</span><span class="op">,</span> tau)</span>
-<span id="cb7-616"><a></a>  }))</span>
-<span id="cb7-617"><a></a></span>
-<span id="cb7-618"><a></a>kmPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
-<span id="cb7-619"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">640</span><span class="op">,</span></span>
-<span id="cb7-620"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
-<span id="cb7-621"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">65</span><span class="op">,</span></span>
-<span id="cb7-622"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
-<span id="cb7-623"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
-<span id="cb7-624"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
-<span id="cb7-625"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"時間（日）"</span></span>
-<span id="cb7-626"><a></a>  }<span class="op">,</span></span>
-<span id="cb7-627"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
-<span id="cb7-628"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span></span>
-<span id="cb7-629"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"生存確率"</span><span class="op">,</span></span>
-<span id="cb7-630"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
-<span id="cb7-631"><a></a>  }<span class="op">,</span></span>
-<span id="cb7-632"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
-<span id="cb7-633"><a></a>    <span class="co">// 正の面積：放射線併用群の生存率が高い区間</span></span>
-<span id="cb7-634"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&gt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
-<span id="cb7-635"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
-<span id="cb7-636"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
-<span id="cb7-637"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
-<span id="cb7-638"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
-<span id="cb7-639"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-640"><a></a></span>
-<span id="cb7-641"><a></a>    <span class="co">// 負の面積：放射線併用群の生存率が低い区間</span></span>
-<span id="cb7-642"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&lt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
-<span id="cb7-643"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
-<span id="cb7-644"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
-<span id="cb7-645"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
-<span id="cb7-646"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
-<span id="cb7-647"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-648"><a></a></span>
-<span id="cb7-649"><a></a>    <span class="co">// KM曲線は右連続の階段関数として描く</span></span>
-<span id="cb7-650"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
-<span id="cb7-651"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
-<span id="cb7-652"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
-<span id="cb7-653"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
-<span id="cb7-654"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#333333"</span><span class="op">,</span></span>
-<span id="cb7-655"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span></span>
-<span id="cb7-656"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-657"><a></a></span>
-<span id="cb7-658"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
-<span id="cb7-659"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
-<span id="cb7-660"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
-<span id="cb7-661"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
-<span id="cb7-662"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#009E73"</span><span class="op">,</span></span>
-<span id="cb7-663"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span><span class="op">,</span></span>
-<span id="cb7-664"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"6,4"</span></span>
-<span id="cb7-665"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-666"><a></a></span>
-<span id="cb7-667"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
-<span id="cb7-668"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
-<span id="cb7-669"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
-<span id="cb7-670"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-671"><a></a></span>
-<span id="cb7-672"><a></a>    Plot<span class="op">.</span><span class="fu">text</span>(kmAnnotation<span class="op">,</span> {</span>
-<span id="cb7-673"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="dv">1960</span><span class="op">,</span></span>
-<span id="cb7-674"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span></span>
-<span id="cb7-675"><a></a>      <span class="dt">text</span><span class="op">:</span> <span class="st">"label"</span><span class="op">,</span></span>
-<span id="cb7-676"><a></a>      <span class="dt">textAnchor</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
-<span id="cb7-677"><a></a>      <span class="dt">fontSize</span><span class="op">:</span> <span class="dv">17</span></span>
-<span id="cb7-678"><a></a>    })</span>
-<span id="cb7-679"><a></a>  ]</span>
-<span id="cb7-680"><a></a>})</span>
-<span id="cb7-681"><a></a></span>
-<span id="cb7-682"><a></a>diffPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
-<span id="cb7-683"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">510</span><span class="op">,</span></span>
-<span id="cb7-684"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
-<span id="cb7-685"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">75</span><span class="op">,</span></span>
-<span id="cb7-686"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
-<span id="cb7-687"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
-<span id="cb7-688"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">200</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
-<span id="cb7-689"><a></a>    <span class="dt">ticks</span><span class="op">:</span> stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span>)<span class="op">,</span></span>
-<span id="cb7-690"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
-<span id="cb7-691"><a></a>  }<span class="op">,</span></span>
-<span id="cb7-692"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
-<span id="cb7-693"><a></a>    <span class="dt">domain</span><span class="op">:</span> [</span>
-<span id="cb7-694"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_lower_95</span>))<span class="op">,</span></span>
-<span id="cb7-695"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_upper_95</span>))</span>
-<span id="cb7-696"><a></a>    ]<span class="op">,</span></span>
-<span id="cb7-697"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"RMST差（日）：併用 − 単独"</span><span class="op">,</span></span>
-<span id="cb7-698"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
-<span id="cb7-699"><a></a>  }<span class="op">,</span></span>
-<span id="cb7-700"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
-<span id="cb7-701"><a></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">0</span>]<span class="op">,</span> {</span>
-<span id="cb7-702"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#777"</span><span class="op">,</span></span>
-<span id="cb7-703"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
-<span id="cb7-704"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-705"><a></a></span>
-<span id="cb7-706"><a></a>    <span class="co">// 各τでの95%信頼区間</span></span>
-<span id="cb7-707"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>(stats<span class="op">,</span> {</span>
-<span id="cb7-708"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
-<span id="cb7-709"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"diff_lower_95"</span><span class="op">,</span></span>
-<span id="cb7-710"><a></a>      <span class="dt">y2</span><span class="op">:</span> <span class="st">"diff_upper_95"</span><span class="op">,</span></span>
-<span id="cb7-711"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#bbb"</span></span>
-<span id="cb7-712"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-713"><a></a></span>
-<span id="cb7-714"><a></a>    <span class="co">// 250日刻みの推定値を結ぶ</span></span>
-<span id="cb7-715"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(stats<span class="op">,</span> {</span>
-<span id="cb7-716"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
-<span id="cb7-717"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb7-718"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#999"</span></span>
-<span id="cb7-719"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-720"><a></a></span>
-<span id="cb7-721"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
-<span id="cb7-722"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb7-723"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
-<span id="cb7-724"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb7" data-startfrom="629" data-source-offset="-1"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 628;"><span id="cb7-629"><a></a>current <span class="op">=</span> stats<span class="op">.</span><span class="fu">find</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span> <span class="op">===</span> tau)</span>
+<span id="cb7-630"><a></a></span>
+<span id="cb7-631"><a></a><span class="co">// τをまたぐ最後の区間はτで切る</span></span>
+<span id="cb7-632"><a></a>area <span class="op">=</span> intervals</span>
+<span id="cb7-633"><a></a>  <span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">start</span> <span class="op">&lt;</span> tau)</span>
+<span id="cb7-634"><a></a>  <span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({</span>
+<span id="cb7-635"><a></a>    <span class="op">...</span>d<span class="op">,</span></span>
+<span id="cb7-636"><a></a>    <span class="dt">end</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(d<span class="op">.</span><span class="at">end</span><span class="op">,</span> tau)</span>
+<span id="cb7-637"><a></a>  }))</span>
+<span id="cb7-638"><a></a></span>
+<span id="cb7-639"><a></a>kmPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb7-640"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">640</span><span class="op">,</span></span>
+<span id="cb7-641"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
+<span id="cb7-642"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">65</span><span class="op">,</span></span>
+<span id="cb7-643"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
+<span id="cb7-644"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
+<span id="cb7-645"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
+<span id="cb7-646"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"時間（日）"</span></span>
+<span id="cb7-647"><a></a>  }<span class="op">,</span></span>
+<span id="cb7-648"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
+<span id="cb7-649"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span></span>
+<span id="cb7-650"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"生存確率"</span><span class="op">,</span></span>
+<span id="cb7-651"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
+<span id="cb7-652"><a></a>  }<span class="op">,</span></span>
+<span id="cb7-653"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb7-654"><a></a>    <span class="co">// 正の面積：放射線併用群の生存率が高い区間</span></span>
+<span id="cb7-655"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&gt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
+<span id="cb7-656"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
+<span id="cb7-657"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
+<span id="cb7-658"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
+<span id="cb7-659"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
+<span id="cb7-660"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-661"><a></a></span>
+<span id="cb7-662"><a></a>    <span class="co">// 負の面積：放射線併用群の生存率が低い区間</span></span>
+<span id="cb7-663"><a></a>    Plot<span class="op">.</span><span class="fu">rect</span>(area<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">s1</span> <span class="op">&lt;</span> d<span class="op">.</span><span class="at">s0</span>)<span class="op">,</span> {</span>
+<span id="cb7-664"><a></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
+<span id="cb7-665"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
+<span id="cb7-666"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
+<span id="cb7-667"><a></a>      <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.35</span></span>
+<span id="cb7-668"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-669"><a></a></span>
+<span id="cb7-670"><a></a>    <span class="co">// KM曲線は右連続の階段関数として描く</span></span>
+<span id="cb7-671"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
+<span id="cb7-672"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
+<span id="cb7-673"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s0"</span><span class="op">,</span></span>
+<span id="cb7-674"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
+<span id="cb7-675"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#333333"</span><span class="op">,</span></span>
+<span id="cb7-676"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span></span>
+<span id="cb7-677"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-678"><a></a></span>
+<span id="cb7-679"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(km<span class="op">,</span> {</span>
+<span id="cb7-680"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"time"</span><span class="op">,</span></span>
+<span id="cb7-681"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"s1"</span><span class="op">,</span></span>
+<span id="cb7-682"><a></a>      <span class="dt">curve</span><span class="op">:</span> <span class="st">"step-after"</span><span class="op">,</span></span>
+<span id="cb7-683"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#009E73"</span><span class="op">,</span></span>
+<span id="cb7-684"><a></a>      <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span><span class="op">,</span></span>
+<span id="cb7-685"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"6,4"</span></span>
+<span id="cb7-686"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-687"><a></a></span>
+<span id="cb7-688"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
+<span id="cb7-689"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
+<span id="cb7-690"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
+<span id="cb7-691"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-692"><a></a></span>
+<span id="cb7-693"><a></a>    Plot<span class="op">.</span><span class="fu">text</span>(kmAnnotation<span class="op">,</span> {</span>
+<span id="cb7-694"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="dv">1960</span><span class="op">,</span></span>
+<span id="cb7-695"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span></span>
+<span id="cb7-696"><a></a>      <span class="dt">text</span><span class="op">:</span> <span class="st">"label"</span><span class="op">,</span></span>
+<span id="cb7-697"><a></a>      <span class="dt">textAnchor</span><span class="op">:</span> <span class="st">"end"</span><span class="op">,</span></span>
+<span id="cb7-698"><a></a>      <span class="dt">fontSize</span><span class="op">:</span> <span class="dv">17</span></span>
+<span id="cb7-699"><a></a>    })</span>
+<span id="cb7-700"><a></a>  ]</span>
+<span id="cb7-701"><a></a>})</span>
+<span id="cb7-702"><a></a></span>
+<span id="cb7-703"><a></a>diffPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb7-704"><a></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">510</span><span class="op">,</span></span>
+<span id="cb7-705"><a></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">350</span><span class="op">,</span></span>
+<span id="cb7-706"><a></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">75</span><span class="op">,</span></span>
+<span id="cb7-707"><a></a>  <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
+<span id="cb7-708"><a></a>  <span class="dt">x</span><span class="op">:</span> {</span>
+<span id="cb7-709"><a></a>    <span class="dt">domain</span><span class="op">:</span> [<span class="dv">200</span><span class="op">,</span> <span class="dv">2000</span>]<span class="op">,</span></span>
+<span id="cb7-710"><a></a>    <span class="dt">ticks</span><span class="op">:</span> stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">tau</span>)<span class="op">,</span></span>
+<span id="cb7-711"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"τ（日）"</span></span>
+<span id="cb7-712"><a></a>  }<span class="op">,</span></span>
+<span id="cb7-713"><a></a>  <span class="dt">y</span><span class="op">:</span> {</span>
+<span id="cb7-714"><a></a>    <span class="dt">domain</span><span class="op">:</span> [</span>
+<span id="cb7-715"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_lower_95</span>))<span class="op">,</span></span>
+<span id="cb7-716"><a></a>      <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> <span class="op">...</span>stats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_upper_95</span>))</span>
+<span id="cb7-717"><a></a>    ]<span class="op">,</span></span>
+<span id="cb7-718"><a></a>    <span class="dt">label</span><span class="op">:</span> <span class="st">"RMST差（日）：併用 − 単独"</span><span class="op">,</span></span>
+<span id="cb7-719"><a></a>    <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span></span>
+<span id="cb7-720"><a></a>  }<span class="op">,</span></span>
+<span id="cb7-721"><a></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb7-722"><a></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">0</span>]<span class="op">,</span> {</span>
+<span id="cb7-723"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#777"</span><span class="op">,</span></span>
+<span id="cb7-724"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
 <span id="cb7-725"><a></a>    })<span class="op">,</span></span>
 <span id="cb7-726"><a></a></span>
-<span id="cb7-727"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&lt;</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
-<span id="cb7-728"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb7-729"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
-<span id="cb7-730"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
-<span id="cb7-731"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-732"><a></a></span>
-<span id="cb7-733"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
-<span id="cb7-734"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
-<span id="cb7-735"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
-<span id="cb7-736"><a></a>    })<span class="op">,</span></span>
-<span id="cb7-737"><a></a></span>
-<span id="cb7-738"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>([current]<span class="op">,</span> {</span>
-<span id="cb7-739"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
-<span id="cb7-740"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
-<span id="cb7-741"><a></a>      <span class="dt">fill</span><span class="op">:</span> current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative<span class="op">,</span></span>
-<span id="cb7-742"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"black"</span><span class="op">,</span></span>
-<span id="cb7-743"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">8</span></span>
-<span id="cb7-744"><a></a>    })</span>
-<span id="cb7-745"><a></a>  ]</span>
-<span id="cb7-746"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-727"><a></a>    <span class="co">// 各τでの95%信頼区間</span></span>
+<span id="cb7-728"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>(stats<span class="op">,</span> {</span>
+<span id="cb7-729"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
+<span id="cb7-730"><a></a>      <span class="dt">y1</span><span class="op">:</span> <span class="st">"diff_lower_95"</span><span class="op">,</span></span>
+<span id="cb7-731"><a></a>      <span class="dt">y2</span><span class="op">:</span> <span class="st">"diff_upper_95"</span><span class="op">,</span></span>
+<span id="cb7-732"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#bbb"</span></span>
+<span id="cb7-733"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-734"><a></a></span>
+<span id="cb7-735"><a></a>    <span class="co">// 250日刻みの推定値を結ぶ</span></span>
+<span id="cb7-736"><a></a>    Plot<span class="op">.</span><span class="fu">line</span>(stats<span class="op">,</span> {</span>
+<span id="cb7-737"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
+<span id="cb7-738"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb7-739"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#999"</span></span>
+<span id="cb7-740"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-741"><a></a></span>
+<span id="cb7-742"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
+<span id="cb7-743"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb7-744"><a></a>      <span class="dt">fill</span><span class="op">:</span> positive<span class="op">,</span></span>
+<span id="cb7-745"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
+<span id="cb7-746"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-747"><a></a></span>
+<span id="cb7-748"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>(stats<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">diff_est</span> <span class="op">&lt;</span> <span class="dv">0</span>)<span class="op">,</span> {</span>
+<span id="cb7-749"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb7-750"><a></a>      <span class="dt">fill</span><span class="op">:</span> negative<span class="op">,</span></span>
+<span id="cb7-751"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span></span>
+<span id="cb7-752"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-753"><a></a></span>
+<span id="cb7-754"><a></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([tau]<span class="op">,</span> {</span>
+<span id="cb7-755"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#555"</span><span class="op">,</span></span>
+<span id="cb7-756"><a></a>      <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span></span>
+<span id="cb7-757"><a></a>    })<span class="op">,</span></span>
+<span id="cb7-758"><a></a></span>
+<span id="cb7-759"><a></a>    Plot<span class="op">.</span><span class="fu">dot</span>([current]<span class="op">,</span> {</span>
+<span id="cb7-760"><a></a>      <span class="dt">x</span><span class="op">:</span> <span class="st">"tau"</span><span class="op">,</span></span>
+<span id="cb7-761"><a></a>      <span class="dt">y</span><span class="op">:</span> <span class="st">"diff_est"</span><span class="op">,</span></span>
+<span id="cb7-762"><a></a>      <span class="dt">fill</span><span class="op">:</span> current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative<span class="op">,</span></span>
+<span id="cb7-763"><a></a>      <span class="dt">stroke</span><span class="op">:</span> <span class="st">"black"</span><span class="op">,</span></span>
+<span id="cb7-764"><a></a>      <span class="dt">r</span><span class="op">:</span> <span class="dv">8</span></span>
+<span id="cb7-765"><a></a>    })</span>
+<span id="cb7-766"><a></a>  ]</span>
+<span id="cb7-767"><a></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display hidden">
 <div>
-<div id="ojs-cell-2-1" data-nodetype="declaration">
+<div id="ojs-cell-3-1" data-nodetype="declaration">
 
 </div>
 </div>
 </div>
 <div class="cell-output cell-output-display hidden">
 <div>
-<div id="ojs-cell-2-2" data-nodetype="declaration">
+<div id="ojs-cell-3-2" data-nodetype="declaration">
 
 </div>
 </div>
 </div>
 <div class="cell-output cell-output-display hidden">
 <div>
-<div id="ojs-cell-2-3" data-nodetype="declaration">
+<div id="ojs-cell-3-3" data-nodetype="declaration">
 
 </div>
 </div>
 </div>
 <div class="cell-output cell-output-display hidden">
 <div>
-<div id="ojs-cell-2-4" data-nodetype="declaration">
+<div id="ojs-cell-3-4" data-nodetype="declaration">
 
 </div>
 </div>
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb8" data-startfrom="613" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 612;"><span id="cb8-613"><a></a><span class="fu">html</span><span class="vs">`</span></span>
-<span id="cb8-614"><a></a><span class="vs">&lt;div style="display:grid; grid-template-columns:minmax(0, 640fr) minmax(0, 510fr); gap:16px;"&gt;</span></span>
-<span id="cb8-615"><a></a><span class="vs">  &lt;div&gt;</span></span>
-<span id="cb8-616"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;</span></span>
-<span id="cb8-617"><a></a><span class="vs">      &lt;span style="color:#333;"&gt;━ 化学療法単独&lt;/span&gt;</span></span>
-<span id="cb8-618"><a></a><span class="vs">      ／</span></span>
-<span id="cb8-619"><a></a><span class="vs">      &lt;span style="color:#009E73;"&gt;┄ 放射線併用&lt;/span&gt;</span></span>
-<span id="cb8-620"><a></a><span class="vs">    &lt;/div&gt;</span></span>
-<span id="cb8-621"><a></a><span class="vs">    </span><span class="sc">${</span>kmPlot<span class="sc">}</span></span>
-<span id="cb8-622"><a></a><span class="vs">  &lt;/div&gt;</span></span>
-<span id="cb8-623"><a></a><span class="vs">  &lt;div&gt;</span></span>
-<span id="cb8-624"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;RMST差と95%信頼区間&lt;/div&gt;</span></span>
-<span id="cb8-625"><a></a><span class="vs">    </span><span class="sc">${</span>diffPlot<span class="sc">}</span></span>
-<span id="cb8-626"><a></a><span class="vs">  &lt;/div&gt;</span></span>
-<span id="cb8-627"><a></a><span class="vs">&lt;/div&gt;</span></span>
-<span id="cb8-628"><a></a><span class="vs">&lt;div style="font-size:20px;"&gt;</span></span>
-<span id="cb8-629"><a></a><span class="vs">  τまでの</span></span>
-<span id="cb8-630"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>positive<span class="sc">}</span><span class="vs">;"&gt;青い面積&lt;/span&gt;</span></span>
-<span id="cb8-631"><a></a><span class="vs">  −</span></span>
-<span id="cb8-632"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>negative<span class="sc">}</span><span class="vs">;"&gt;赤い面積&lt;/span&gt;</span></span>
-<span id="cb8-633"><a></a><span class="vs">  ＝ RMST差</span></span>
-<span id="cb8-634"><a></a><span class="vs">&lt;/div&gt;</span></span>
-<span id="cb8-635"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display">
-<div id="ojs-cell-3" data-nodetype="expression">
-
-</div>
-</div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb9" data-startfrom="757" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 756;"><span id="cb9-757"><a></a><span class="fu">html</span><span class="vs">`</span></span>
-<span id="cb9-758"><a></a><span class="vs">&lt;table style="width:100%; font-size:24px; margin-top:16px;"&gt;</span></span>
-<span id="cb9-759"><a></a><span class="vs">  &lt;thead&gt;</span></span>
-<span id="cb9-760"><a></a><span class="vs">    &lt;tr&gt;</span></span>
-<span id="cb9-761"><a></a><span class="vs">      &lt;th&gt;τ = </span><span class="sc">${</span>tau<span class="sc">}</span><span class="vs"> 日&lt;/th&gt;</span></span>
-<span id="cb9-762"><a></a><span class="vs">      &lt;th&gt;推定値&lt;/th&gt;</span></span>
-<span id="cb9-763"><a></a><span class="vs">      &lt;th&gt;95%信頼区間&lt;/th&gt;</span></span>
-<span id="cb9-764"><a></a><span class="vs">      &lt;th&gt;p値&lt;/th&gt;</span></span>
-<span id="cb9-765"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
-<span id="cb9-766"><a></a><span class="vs">  &lt;/thead&gt;</span></span>
-<span id="cb9-767"><a></a><span class="vs">  &lt;tbody&gt;</span></span>
-<span id="cb9-768"><a></a><span class="vs">    &lt;tr&gt;</span></span>
-<span id="cb9-769"><a></a><span class="vs">      &lt;td&gt;RMST差：併用 − 単独（日）&lt;/td&gt;</span></span>
-<span id="cb9-770"><a></a><span class="vs">      &lt;td style=</span><span class="sc">${</span><span class="vs">`color:</span><span class="sc">${</span></span>
-<span id="cb9-771"><a></a>        current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative</span>
-<span id="cb9-772"><a></a>      <span class="sc">}</span><span class="vs">; font-weight:bold;`</span><span class="sc">}</span><span class="vs">&gt;</span></span>
-<span id="cb9-773"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_est</span>)<span class="sc">}</span></span>
-<span id="cb9-774"><a></a><span class="vs">      &lt;/td&gt;</span></span>
-<span id="cb9-775"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_lower_95</span>)<span class="sc">}</span><span class="vs"> ～ </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_upper_95</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb9-776"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">diff_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb9-777"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
-<span id="cb9-778"><a></a><span class="vs">    &lt;tr&gt;</span></span>
-<span id="cb9-779"><a></a><span class="vs">      &lt;td&gt;RMST比：併用 / 単独&lt;/td&gt;</span></span>
-<span id="cb9-780"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_est</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb9-781"><a></a><span class="vs">      &lt;td&gt;</span></span>
-<span id="cb9-782"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_lower_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs"> ～</span></span>
-<span id="cb9-783"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_upper_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span></span>
-<span id="cb9-784"><a></a><span class="vs">      &lt;/td&gt;</span></span>
-<span id="cb9-785"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">ratio_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
-<span id="cb9-786"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
-<span id="cb9-787"><a></a><span class="vs">  &lt;/tbody&gt;</span></span>
-<span id="cb9-788"><a></a><span class="vs">&lt;/table&gt;</span></span>
-<span id="cb9-789"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb8" data-startfrom="770" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 769;"><span id="cb8-770"><a></a><span class="fu">html</span><span class="vs">`</span></span>
+<span id="cb8-771"><a></a><span class="vs">&lt;div style="display:grid; grid-template-columns:minmax(0, 640fr) minmax(0, 510fr); gap:16px;"&gt;</span></span>
+<span id="cb8-772"><a></a><span class="vs">  &lt;div&gt;</span></span>
+<span id="cb8-773"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;</span></span>
+<span id="cb8-774"><a></a><span class="vs">      &lt;span style="color:#333;"&gt;━ 化学療法単独&lt;/span&gt;</span></span>
+<span id="cb8-775"><a></a><span class="vs">      ／</span></span>
+<span id="cb8-776"><a></a><span class="vs">      &lt;span style="color:#009E73;"&gt;┄ 放射線併用&lt;/span&gt;</span></span>
+<span id="cb8-777"><a></a><span class="vs">    &lt;/div&gt;</span></span>
+<span id="cb8-778"><a></a><span class="vs">    </span><span class="sc">${</span>kmPlot<span class="sc">}</span></span>
+<span id="cb8-779"><a></a><span class="vs">  &lt;/div&gt;</span></span>
+<span id="cb8-780"><a></a><span class="vs">  &lt;div&gt;</span></span>
+<span id="cb8-781"><a></a><span class="vs">    &lt;div style="font-size:20px;"&gt;RMST差と95%信頼区間&lt;/div&gt;</span></span>
+<span id="cb8-782"><a></a><span class="vs">    </span><span class="sc">${</span>diffPlot<span class="sc">}</span></span>
+<span id="cb8-783"><a></a><span class="vs">  &lt;/div&gt;</span></span>
+<span id="cb8-784"><a></a><span class="vs">&lt;/div&gt;</span></span>
+<span id="cb8-785"><a></a><span class="vs">&lt;div style="font-size:20px;"&gt;</span></span>
+<span id="cb8-786"><a></a><span class="vs">  τまでの</span></span>
+<span id="cb8-787"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>positive<span class="sc">}</span><span class="vs">;"&gt;青い面積&lt;/span&gt;</span></span>
+<span id="cb8-788"><a></a><span class="vs">  −</span></span>
+<span id="cb8-789"><a></a><span class="vs">  &lt;span style="color:</span><span class="sc">${</span>negative<span class="sc">}</span><span class="vs">;"&gt;赤い面積&lt;/span&gt;</span></span>
+<span id="cb8-790"><a></a><span class="vs">  ＝ RMST差</span></span>
+<span id="cb8-791"><a></a><span class="vs">&lt;/div&gt;</span></span>
+<span id="cb8-792"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-4" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb9" data-startfrom="796" data-source-offset="0"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 795;"><span id="cb9-796"><a></a><span class="fu">html</span><span class="vs">`</span></span>
+<span id="cb9-797"><a></a><span class="vs">&lt;table style="width:100%; font-size:24px; margin-top:16px;"&gt;</span></span>
+<span id="cb9-798"><a></a><span class="vs">  &lt;thead&gt;</span></span>
+<span id="cb9-799"><a></a><span class="vs">    &lt;tr&gt;</span></span>
+<span id="cb9-800"><a></a><span class="vs">      &lt;th&gt;τ = </span><span class="sc">${</span>tau<span class="sc">}</span><span class="vs"> 日&lt;/th&gt;</span></span>
+<span id="cb9-801"><a></a><span class="vs">      &lt;th&gt;推定値&lt;/th&gt;</span></span>
+<span id="cb9-802"><a></a><span class="vs">      &lt;th&gt;95%信頼区間&lt;/th&gt;</span></span>
+<span id="cb9-803"><a></a><span class="vs">      &lt;th&gt;p値&lt;/th&gt;</span></span>
+<span id="cb9-804"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
+<span id="cb9-805"><a></a><span class="vs">  &lt;/thead&gt;</span></span>
+<span id="cb9-806"><a></a><span class="vs">  &lt;tbody&gt;</span></span>
+<span id="cb9-807"><a></a><span class="vs">    &lt;tr&gt;</span></span>
+<span id="cb9-808"><a></a><span class="vs">      &lt;td&gt;RMST差：併用 − 単独（日）&lt;/td&gt;</span></span>
+<span id="cb9-809"><a></a><span class="vs">      &lt;td style=</span><span class="sc">${</span><span class="vs">`color:</span><span class="sc">${</span></span>
+<span id="cb9-810"><a></a>        current<span class="op">.</span><span class="at">diff_est</span> <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">?</span> positive <span class="op">:</span> negative</span>
+<span id="cb9-811"><a></a>      <span class="sc">}</span><span class="vs">; font-weight:bold;`</span><span class="sc">}</span><span class="vs">&gt;</span></span>
+<span id="cb9-812"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_est</span>)<span class="sc">}</span></span>
+<span id="cb9-813"><a></a><span class="vs">      &lt;/td&gt;</span></span>
+<span id="cb9-814"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_lower_95</span>)<span class="sc">}</span><span class="vs"> ～ </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">diff_upper_95</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb9-815"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">diff_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb9-816"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
+<span id="cb9-817"><a></a><span class="vs">    &lt;tr&gt;</span></span>
+<span id="cb9-818"><a></a><span class="vs">      &lt;td&gt;RMST比：併用 / 単独&lt;/td&gt;</span></span>
+<span id="cb9-819"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_est</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb9-820"><a></a><span class="vs">      &lt;td&gt;</span></span>
+<span id="cb9-821"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_lower_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span><span class="vs"> ～</span></span>
+<span id="cb9-822"><a></a><span class="vs">        </span><span class="sc">${</span><span class="fu">fmt</span>(current<span class="op">.</span><span class="at">ratio_upper_95</span><span class="op">,</span> <span class="dv">3</span>)<span class="sc">}</span></span>
+<span id="cb9-823"><a></a><span class="vs">      &lt;/td&gt;</span></span>
+<span id="cb9-824"><a></a><span class="vs">      &lt;td&gt;</span><span class="sc">${</span><span class="fu">fmtP</span>(current<span class="op">.</span><span class="at">ratio_p</span>)<span class="sc">}</span><span class="vs">&lt;/td&gt;</span></span>
+<span id="cb9-825"><a></a><span class="vs">    &lt;/tr&gt;</span></span>
+<span id="cb9-826"><a></a><span class="vs">  &lt;/tbody&gt;</span></span>
+<span id="cb9-827"><a></a><span class="vs">&lt;/table&gt;</span></span>
+<span id="cb9-828"><a></a><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-5" data-nodetype="expression">
 
 </div>
 </div>
@@ -1287,7 +1416,7 @@ Hernán, Miguel A. 2010. <span>“The Hazards of Hazard Ratios.”</span> <em>Ep
       });
     </script>
     <script type="ojs-module-contents">
-    eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiB0YXUgPSBJbnB1dHMucmFuZ2UoWzIwMCwgMTcwMF0sIHtcbiAgc3RlcDogMTAwLFxuICB2YWx1ZTogMTEwMCxcbiAgbGFiZWw6IFwiz4TvvIjml6XvvIlcIlxufSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6IlxuY3VycmVudCA9IHN0YXRzLmZpbmQoZCA9PiBkLnRhdSA9PT0gdGF1KVxuXG4vLyDPhOOCkuOBvuOBn+OBkOacgOW+jOOBruWMuumWk+OBr8+E44Gn5YiH44KLXG5hcmVhID0gaW50ZXJ2YWxzXG4gIC5maWx0ZXIoZCA9PiBkLnN0YXJ0IDwgdGF1KVxuICAubWFwKGQgPT4gKHtcbiAgICAuLi5kLFxuICAgIGVuZDogTWF0aC5taW4oZC5lbmQsIHRhdSlcbiAgfSkpXG5cbmttUGxvdCA9IFBsb3QucGxvdCh7XG4gIHdpZHRoOiA2NDAsXG4gIGhlaWdodDogMzUwLFxuICBtYXJnaW5MZWZ0OiA2NSxcbiAgbWFyZ2luQm90dG9tOiA1MCxcbiAgeDoge1xuICAgIGRvbWFpbjogWzAsIDIwMDBdLFxuICAgIGxhYmVsOiBcIuaZgumWk++8iOaXpe+8iVwiXG4gIH0sXG4gIHk6IHtcbiAgICBkb21haW46IFswLCAxXSxcbiAgICBsYWJlbDogXCLnlJ/lrZjnorrnjodcIixcbiAgICBncmlkOiB0cnVlXG4gIH0sXG4gIG1hcmtzOiBbXG4gICAgLy8g5q2j44Gu6Z2i56mN77ya5pS+5bCE57ea5L2155So576k44Gu55Sf5a2Y546H44GM6auY44GE5Yy66ZaTXG4gICAgUGxvdC5yZWN0KGFyZWEuZmlsdGVyKGQgPT4gZC5zMSA+IGQuczApLCB7XG4gICAgICB4MTogXCJzdGFydFwiLCB4MjogXCJlbmRcIixcbiAgICAgIHkxOiBcInMwXCIsIHkyOiBcInMxXCIsXG4gICAgICBmaWxsOiBwb3NpdGl2ZSxcbiAgICAgIGZpbGxPcGFjaXR5OiAwLjM1XG4gICAgfSksXG5cbiAgICAvLyDosqDjga7pnaLnqY3vvJrmlL7lsITnt5rkvbXnlKjnvqTjga7nlJ/lrZjnjofjgYzkvY7jgYTljLrplpNcbiAgICBQbG90LnJlY3QoYXJlYS5maWx0ZXIoZCA9PiBkLnMxIDwgZC5zMCksIHtcbiAgICAgIHgxOiBcInN0YXJ0XCIsIHgyOiBcImVuZFwiLFxuICAgICAgeTE6IFwiczFcIiwgeTI6IFwiczBcIixcbiAgICAgIGZpbGw6IG5lZ2F0aXZlLFxuICAgICAgZmlsbE9wYWNpdHk6IDAuMzVcbiAgICB9KSxcblxuICAgIC8vIEtN5puy57ea44Gv5Y+z6YCj57aa44Gu6ZqO5q616Zai5pWw44Go44GX44Gm5o+P44GPXG4gICAgUGxvdC5saW5lKGttLCB7XG4gICAgICB4OiBcInRpbWVcIixcbiAgICAgIHk6IFwiczBcIixcbiAgICAgIGN1cnZlOiBcInN0ZXAtYWZ0ZXJcIixcbiAgICAgIHN0cm9rZTogXCIjMzMzMzMzXCIsXG4gICAgICBzdHJva2VXaWR0aDogMlxuICAgIH0pLFxuXG4gICAgUGxvdC5saW5lKGttLCB7XG4gICAgICB4OiBcInRpbWVcIixcbiAgICAgIHk6IFwiczFcIixcbiAgICAgIGN1cnZlOiBcInN0ZXAtYWZ0ZXJcIixcbiAgICAgIHN0cm9rZTogXCIjMDA5RTczXCIsXG4gICAgICBzdHJva2VXaWR0aDogMixcbiAgICAgIHN0cm9rZURhc2hhcnJheTogXCI2LDRcIlxuICAgIH0pLFxuXG4gICAgUGxvdC5ydWxlWChbdGF1XSwge1xuICAgICAgc3Ryb2tlOiBcIiM1NTVcIixcbiAgICAgIHN0cm9rZURhc2hhcnJheTogXCI0LDRcIlxuICAgIH0pLFxuXG4gICAgUGxvdC50ZXh0KGttQW5ub3RhdGlvbiwge1xuICAgICAgeDogMTk2MCxcbiAgICAgIHk6IFwieVwiLFxuICAgICAgdGV4dDogXCJsYWJlbFwiLFxuICAgICAgdGV4dEFuY2hvcjogXCJlbmRcIixcbiAgICAgIGZvbnRTaXplOiAxN1xuICAgIH0pXG4gIF1cbn0pXG5cbmRpZmZQbG90ID0gUGxvdC5wbG90KHtcbiAgd2lkdGg6IDUxMCxcbiAgaGVpZ2h0OiAzNTAsXG4gIG1hcmdpbkxlZnQ6IDc1LFxuICBtYXJnaW5Cb3R0b206IDUwLFxuICB4OiB7XG4gICAgZG9tYWluOiBbMjAwLCAyMDAwXSxcbiAgICB0aWNrczogc3RhdHMubWFwKGQgPT4gZC50YXUpLFxuICAgIGxhYmVsOiBcIs+E77yI5pel77yJXCJcbiAgfSxcbiAgeToge1xuICAgIGRvbWFpbjogW1xuICAgICAgTWF0aC5taW4oMCwgLi4uc3RhdHMubWFwKGQgPT4gZC5kaWZmX2xvd2VyXzk1KSksXG4gICAgICBNYXRoLm1heCgwLCAuLi5zdGF0cy5tYXAoZCA9PiBkLmRpZmZfdXBwZXJfOTUpKVxuICAgIF0sXG4gICAgbGFiZWw6IFwiUk1TVOW3ru+8iOaXpe+8ie+8muS9teeUqCDiiJIg5Y2Y54usXCIsXG4gICAgZ3JpZDogdHJ1ZVxuICB9LFxuICBtYXJrczogW1xuICAgIFBsb3QucnVsZVkoWzBdLCB7XG4gICAgICBzdHJva2U6IFwiIzc3N1wiLFxuICAgICAgc3Ryb2tlRGFzaGFycmF5OiBcIjQsNFwiXG4gICAgfSksXG5cbiAgICAvLyDlkITPhOOBp+OBrjk1JeS/oemgvOWMuumWk1xuICAgIFBsb3QucnVsZVgoc3RhdHMsIHtcbiAgICAgIHg6IFwidGF1XCIsXG4gICAgICB5MTogXCJkaWZmX2xvd2VyXzk1XCIsXG4gICAgICB5MjogXCJkaWZmX3VwcGVyXzk1XCIsXG4gICAgICBzdHJva2U6IFwiI2JiYlwiXG4gICAgfSksXG5cbiAgICAvLyAyNTDml6XliLvjgb/jga7mjqjlrprlgKTjgpLntZDjgbZcbiAgICBQbG90LmxpbmUoc3RhdHMsIHtcbiAgICAgIHg6IFwidGF1XCIsXG4gICAgICB5OiBcImRpZmZfZXN0XCIsXG4gICAgICBzdHJva2U6IFwiIzk5OVwiXG4gICAgfSksXG5cbiAgICBQbG90LmRvdChzdGF0cy5maWx0ZXIoZCA9PiBkLmRpZmZfZXN0ID49IDApLCB7XG4gICAgICB4OiBcInRhdVwiLCB5OiBcImRpZmZfZXN0XCIsXG4gICAgICBmaWxsOiBwb3NpdGl2ZSxcbiAgICAgIHI6IDRcbiAgICB9KSxcblxuICAgIFBsb3QuZG90KHN0YXRzLmZpbHRlcihkID0+IGQuZGlmZl9lc3QgPCAwKSwge1xuICAgICAgeDogXCJ0YXVcIiwgeTogXCJkaWZmX2VzdFwiLFxuICAgICAgZmlsbDogbmVnYXRpdmUsXG4gICAgICByOiA0XG4gICAgfSksXG5cbiAgICBQbG90LnJ1bGVYKFt0YXVdLCB7XG4gICAgICBzdHJva2U6IFwiIzU1NVwiLFxuICAgICAgc3Ryb2tlRGFzaGFycmF5OiBcIjQsNFwiXG4gICAgfSksXG5cbiAgICBQbG90LmRvdChbY3VycmVudF0sIHtcbiAgICAgIHg6IFwidGF1XCIsXG4gICAgICB5OiBcImRpZmZfZXN0XCIsXG4gICAgICBmaWxsOiBjdXJyZW50LmRpZmZfZXN0ID49IDAgPyBwb3NpdGl2ZSA6IG5lZ2F0aXZlLFxuICAgICAgc3Ryb2tlOiBcImJsYWNrXCIsXG4gICAgICByOiA4XG4gICAgfSlcbiAgXVxufSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMyIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Imh0bWxgXG48ZGl2IHN0eWxlPVwiZGlzcGxheTpncmlkOyBncmlkLXRlbXBsYXRlLWNvbHVtbnM6bWlubWF4KDAsIDY0MGZyKSBtaW5tYXgoMCwgNTEwZnIpOyBnYXA6MTZweDtcIj5cbiAgPGRpdj5cbiAgICA8ZGl2IHN0eWxlPVwiZm9udC1zaXplOjIwcHg7XCI+XG4gICAgICA8c3BhbiBzdHlsZT1cImNvbG9yOiMzMzM7XCI+4pSBIOWMluWtpueZguazleWNmOeLrDwvc3Bhbj5cbiAgICAgIO+8j1xuICAgICAgPHNwYW4gc3R5bGU9XCJjb2xvcjojMDA5RTczO1wiPuKUhCDmlL7lsITnt5rkvbXnlKg8L3NwYW4+XG4gICAgPC9kaXY+XG4gICAgJHtrbVBsb3R9XG4gIDwvZGl2PlxuICA8ZGl2PlxuICAgIDxkaXYgc3R5bGU9XCJmb250LXNpemU6MjBweDtcIj5STVNU5beu44GoOTUl5L+h6aC85Yy66ZaTPC9kaXY+XG4gICAgJHtkaWZmUGxvdH1cbiAgPC9kaXY+XG48L2Rpdj5cbjxkaXYgc3R5bGU9XCJmb250LXNpemU6MjBweDtcIj5cbiAgz4Tjgb7jgafjga5cbiAgPHNwYW4gc3R5bGU9XCJjb2xvcjoke3Bvc2l0aXZlfTtcIj7pnZLjgYTpnaLnqY08L3NwYW4+XG4gIOKIklxuICA8c3BhbiBzdHlsZT1cImNvbG9yOiR7bmVnYXRpdmV9O1wiPui1pOOBhOmdouepjTwvc3Bhbj5cbiAg77ydIFJNU1Tlt65cbjwvZGl2PlxuYFxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC00IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiaHRtbGBcbjx0YWJsZSBzdHlsZT1cIndpZHRoOjEwMCU7IGZvbnQtc2l6ZToyNHB4OyBtYXJnaW4tdG9wOjE2cHg7XCI+XG4gIDx0aGVhZD5cbiAgICA8dHI+XG4gICAgICA8dGg+z4QgPSAke3RhdX0g5pelPC90aD5cbiAgICAgIDx0aD7mjqjlrprlgKQ8L3RoPlxuICAgICAgPHRoPjk1JeS/oemgvOWMuumWkzwvdGg+XG4gICAgICA8dGg+cOWApDwvdGg+XG4gICAgPC90cj5cbiAgPC90aGVhZD5cbiAgPHRib2R5PlxuICAgIDx0cj5cbiAgICAgIDx0ZD5STVNU5beu77ya5L2155SoIOKIkiDljZjni6zvvIjml6XvvIk8L3RkPlxuICAgICAgPHRkIHN0eWxlPSR7YGNvbG9yOiR7XG4gICAgICAgIGN1cnJlbnQuZGlmZl9lc3QgPj0gMCA/IHBvc2l0aXZlIDogbmVnYXRpdmVcbiAgICAgIH07IGZvbnQtd2VpZ2h0OmJvbGQ7YH0+XG4gICAgICAgICR7Zm10KGN1cnJlbnQuZGlmZl9lc3QpfVxuICAgICAgPC90ZD5cbiAgICAgIDx0ZD4ke2ZtdChjdXJyZW50LmRpZmZfbG93ZXJfOTUpfSDvvZ4gJHtmbXQoY3VycmVudC5kaWZmX3VwcGVyXzk1KX08L3RkPlxuICAgICAgPHRkPiR7Zm10UChjdXJyZW50LmRpZmZfcCl9PC90ZD5cbiAgICA8L3RyPlxuICAgIDx0cj5cbiAgICAgIDx0ZD5STVNU5q+U77ya5L2155SoIC8g5Y2Y54usPC90ZD5cbiAgICAgIDx0ZD4ke2ZtdChjdXJyZW50LnJhdGlvX2VzdCwgMyl9PC90ZD5cbiAgICAgIDx0ZD5cbiAgICAgICAgJHtmbXQoY3VycmVudC5yYXRpb19sb3dlcl85NSwgMyl9IO+9nlxuICAgICAgICAke2ZtdChjdXJyZW50LnJhdGlvX3VwcGVyXzk1LCAzKX1cbiAgICAgIDwvdGQ+XG4gICAgICA8dGQ+JHtmbXRQKGN1cnJlbnQucmF0aW9fcCl9PC90ZD5cbiAgICA8L3RyPlxuICA8L3Rib2R5PlxuPC90YWJsZT5cbmBcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgndGF1JykifV19
+    eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Ilxua20gPSB0cmFuc3Bvc2Uoa21fZGF0YSlcblxuc3RhdHMgPSB0cmFuc3Bvc2Uocm1zdF9kYXRhKVxuXG5wb3NpdGl2ZSA9IFwiIzAwNzJCMlwiXG5cbm5lZ2F0aXZlID0gXCIjRDU1RTAwXCJcblxuZm10ID0gKHgsIGRpZ2l0cyA9IDIpID0+IE51bWJlcih4KS50b0ZpeGVkKGRpZ2l0cylcblxuZm10UCA9IHAgPT4gcCA8IDAuMDAxID8gXCI8IDAuMDAxXCIgOiBwLnRvRml4ZWQoMylcblxua21Bbm5vdGF0aW9uID0ge1xuICBjb25zdCBbZF0gPSB0cmFuc3Bvc2Uoa21fY29tcGFyaXNvbik7XG4gIHJldHVybiBbXG4gICAgeyB5OiAwLjk1LCBsYWJlbDogYExvZy1yYW5rIHDlgKQ6ICR7Zm10UChkLmxvZ3JhbmtfcCl9YCB9LFxuICAgIHsgeTogMC44NywgbGFiZWw6IGBDb3ggUEggSFI6ICR7Zm10KGQuaHIpfSAoOTUlIENJICR7Zm10KGQuaHJfbG93ZXIpfeKAkyR7Zm10KGQuaHJfdXBwZXIpfSlgIH1cbiAgXTtcbn1cblxuLy8gS03mm7Lnt5rjga7lkITmsLTlubPljLrplpNcbmludGVydmFscyA9IGttLnNsaWNlKDAsIC0xKS5tYXAoKGQsIGkpID0+ICh7XG4gIHN0YXJ0OiBkLnRpbWUsXG4gIGVuZDoga21baSArIDFdLnRpbWUsXG4gIHMwOiBkLnMwLFxuICBzMTogZC5zMVxufSkpXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTIiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJ2aWV3b2YgdGF1ID0gSW5wdXRzLnJhbmdlKFsyMDAsIDE3MDBdLCB7XG4gIHN0ZXA6IDEwMCxcbiAgdmFsdWU6IDExMDAsXG4gIGxhYmVsOiBcIs+E77yI5pel77yJXCJcbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTMiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJcbmN1cnJlbnQgPSBzdGF0cy5maW5kKGQgPT4gZC50YXUgPT09IHRhdSlcblxuLy8gz4TjgpLjgb7jgZ/jgZDmnIDlvozjga7ljLrplpPjga/PhOOBp+WIh+OCi1xuYXJlYSA9IGludGVydmFsc1xuICAuZmlsdGVyKGQgPT4gZC5zdGFydCA8IHRhdSlcbiAgLm1hcChkID0+ICh7XG4gICAgLi4uZCxcbiAgICBlbmQ6IE1hdGgubWluKGQuZW5kLCB0YXUpXG4gIH0pKVxuXG5rbVBsb3QgPSBQbG90LnBsb3Qoe1xuICB3aWR0aDogNjQwLFxuICBoZWlnaHQ6IDM1MCxcbiAgbWFyZ2luTGVmdDogNjUsXG4gIG1hcmdpbkJvdHRvbTogNTAsXG4gIHg6IHtcbiAgICBkb21haW46IFswLCAyMDAwXSxcbiAgICBsYWJlbDogXCLmmYLplpPvvIjml6XvvIlcIlxuICB9LFxuICB5OiB7XG4gICAgZG9tYWluOiBbMCwgMV0sXG4gICAgbGFiZWw6IFwi55Sf5a2Y56K6546HXCIsXG4gICAgZ3JpZDogdHJ1ZVxuICB9LFxuICBtYXJrczogW1xuICAgIC8vIOato+OBrumdouepje+8muaUvuWwhOe3muS9teeUqOe+pOOBrueUn+WtmOeOh+OBjOmrmOOBhOWMuumWk1xuICAgIFBsb3QucmVjdChhcmVhLmZpbHRlcihkID0+IGQuczEgPiBkLnMwKSwge1xuICAgICAgeDE6IFwic3RhcnRcIiwgeDI6IFwiZW5kXCIsXG4gICAgICB5MTogXCJzMFwiLCB5MjogXCJzMVwiLFxuICAgICAgZmlsbDogcG9zaXRpdmUsXG4gICAgICBmaWxsT3BhY2l0eTogMC4zNVxuICAgIH0pLFxuXG4gICAgLy8g6LKg44Gu6Z2i56mN77ya5pS+5bCE57ea5L2155So576k44Gu55Sf5a2Y546H44GM5L2O44GE5Yy66ZaTXG4gICAgUGxvdC5yZWN0KGFyZWEuZmlsdGVyKGQgPT4gZC5zMSA8IGQuczApLCB7XG4gICAgICB4MTogXCJzdGFydFwiLCB4MjogXCJlbmRcIixcbiAgICAgIHkxOiBcInMxXCIsIHkyOiBcInMwXCIsXG4gICAgICBmaWxsOiBuZWdhdGl2ZSxcbiAgICAgIGZpbGxPcGFjaXR5OiAwLjM1XG4gICAgfSksXG5cbiAgICAvLyBLTeabsue3muOBr+WPs+mAo+e2muOBrumajuautemWouaVsOOBqOOBl+OBpuaPj+OBj1xuICAgIFBsb3QubGluZShrbSwge1xuICAgICAgeDogXCJ0aW1lXCIsXG4gICAgICB5OiBcInMwXCIsXG4gICAgICBjdXJ2ZTogXCJzdGVwLWFmdGVyXCIsXG4gICAgICBzdHJva2U6IFwiIzMzMzMzM1wiLFxuICAgICAgc3Ryb2tlV2lkdGg6IDJcbiAgICB9KSxcblxuICAgIFBsb3QubGluZShrbSwge1xuICAgICAgeDogXCJ0aW1lXCIsXG4gICAgICB5OiBcInMxXCIsXG4gICAgICBjdXJ2ZTogXCJzdGVwLWFmdGVyXCIsXG4gICAgICBzdHJva2U6IFwiIzAwOUU3M1wiLFxuICAgICAgc3Ryb2tlV2lkdGg6IDIsXG4gICAgICBzdHJva2VEYXNoYXJyYXk6IFwiNiw0XCJcbiAgICB9KSxcblxuICAgIFBsb3QucnVsZVgoW3RhdV0sIHtcbiAgICAgIHN0cm9rZTogXCIjNTU1XCIsXG4gICAgICBzdHJva2VEYXNoYXJyYXk6IFwiNCw0XCJcbiAgICB9KSxcblxuICAgIFBsb3QudGV4dChrbUFubm90YXRpb24sIHtcbiAgICAgIHg6IDE5NjAsXG4gICAgICB5OiBcInlcIixcbiAgICAgIHRleHQ6IFwibGFiZWxcIixcbiAgICAgIHRleHRBbmNob3I6IFwiZW5kXCIsXG4gICAgICBmb250U2l6ZTogMTdcbiAgICB9KVxuICBdXG59KVxuXG5kaWZmUGxvdCA9IFBsb3QucGxvdCh7XG4gIHdpZHRoOiA1MTAsXG4gIGhlaWdodDogMzUwLFxuICBtYXJnaW5MZWZ0OiA3NSxcbiAgbWFyZ2luQm90dG9tOiA1MCxcbiAgeDoge1xuICAgIGRvbWFpbjogWzIwMCwgMjAwMF0sXG4gICAgdGlja3M6IHN0YXRzLm1hcChkID0+IGQudGF1KSxcbiAgICBsYWJlbDogXCLPhO+8iOaXpe+8iVwiXG4gIH0sXG4gIHk6IHtcbiAgICBkb21haW46IFtcbiAgICAgIE1hdGgubWluKDAsIC4uLnN0YXRzLm1hcChkID0+IGQuZGlmZl9sb3dlcl85NSkpLFxuICAgICAgTWF0aC5tYXgoMCwgLi4uc3RhdHMubWFwKGQgPT4gZC5kaWZmX3VwcGVyXzk1KSlcbiAgICBdLFxuICAgIGxhYmVsOiBcIlJNU1Tlt67vvIjml6XvvInvvJrkvbXnlKgg4oiSIOWNmOeLrFwiLFxuICAgIGdyaWQ6IHRydWVcbiAgfSxcbiAgbWFya3M6IFtcbiAgICBQbG90LnJ1bGVZKFswXSwge1xuICAgICAgc3Ryb2tlOiBcIiM3NzdcIixcbiAgICAgIHN0cm9rZURhc2hhcnJheTogXCI0LDRcIlxuICAgIH0pLFxuXG4gICAgLy8g5ZCEz4Tjgafjga45NSXkv6HpoLzljLrplpNcbiAgICBQbG90LnJ1bGVYKHN0YXRzLCB7XG4gICAgICB4OiBcInRhdVwiLFxuICAgICAgeTE6IFwiZGlmZl9sb3dlcl85NVwiLFxuICAgICAgeTI6IFwiZGlmZl91cHBlcl85NVwiLFxuICAgICAgc3Ryb2tlOiBcIiNiYmJcIlxuICAgIH0pLFxuXG4gICAgLy8gMjUw5pel5Yi744G/44Gu5o6o5a6a5YCk44KS57WQ44G2XG4gICAgUGxvdC5saW5lKHN0YXRzLCB7XG4gICAgICB4OiBcInRhdVwiLFxuICAgICAgeTogXCJkaWZmX2VzdFwiLFxuICAgICAgc3Ryb2tlOiBcIiM5OTlcIlxuICAgIH0pLFxuXG4gICAgUGxvdC5kb3Qoc3RhdHMuZmlsdGVyKGQgPT4gZC5kaWZmX2VzdCA+PSAwKSwge1xuICAgICAgeDogXCJ0YXVcIiwgeTogXCJkaWZmX2VzdFwiLFxuICAgICAgZmlsbDogcG9zaXRpdmUsXG4gICAgICByOiA0XG4gICAgfSksXG5cbiAgICBQbG90LmRvdChzdGF0cy5maWx0ZXIoZCA9PiBkLmRpZmZfZXN0IDwgMCksIHtcbiAgICAgIHg6IFwidGF1XCIsIHk6IFwiZGlmZl9lc3RcIixcbiAgICAgIGZpbGw6IG5lZ2F0aXZlLFxuICAgICAgcjogNFxuICAgIH0pLFxuXG4gICAgUGxvdC5ydWxlWChbdGF1XSwge1xuICAgICAgc3Ryb2tlOiBcIiM1NTVcIixcbiAgICAgIHN0cm9rZURhc2hhcnJheTogXCI0LDRcIlxuICAgIH0pLFxuXG4gICAgUGxvdC5kb3QoW2N1cnJlbnRdLCB7XG4gICAgICB4OiBcInRhdVwiLFxuICAgICAgeTogXCJkaWZmX2VzdFwiLFxuICAgICAgZmlsbDogY3VycmVudC5kaWZmX2VzdCA+PSAwID8gcG9zaXRpdmUgOiBuZWdhdGl2ZSxcbiAgICAgIHN0cm9rZTogXCJibGFja1wiLFxuICAgICAgcjogOFxuICAgIH0pXG4gIF1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTQiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJodG1sYFxuPGRpdiBzdHlsZT1cImRpc3BsYXk6Z3JpZDsgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOm1pbm1heCgwLCA2NDBmcikgbWlubWF4KDAsIDUxMGZyKTsgZ2FwOjE2cHg7XCI+XG4gIDxkaXY+XG4gICAgPGRpdiBzdHlsZT1cImZvbnQtc2l6ZToyMHB4O1wiPlxuICAgICAgPHNwYW4gc3R5bGU9XCJjb2xvcjojMzMzO1wiPuKUgSDljJblrabnmYLms5XljZjni6w8L3NwYW4+XG4gICAgICDvvI9cbiAgICAgIDxzcGFuIHN0eWxlPVwiY29sb3I6IzAwOUU3MztcIj7ilIQg5pS+5bCE57ea5L2155SoPC9zcGFuPlxuICAgIDwvZGl2PlxuICAgICR7a21QbG90fVxuICA8L2Rpdj5cbiAgPGRpdj5cbiAgICA8ZGl2IHN0eWxlPVwiZm9udC1zaXplOjIwcHg7XCI+Uk1TVOW3ruOBqDk1JeS/oemgvOWMuumWkzwvZGl2PlxuICAgICR7ZGlmZlBsb3R9XG4gIDwvZGl2PlxuPC9kaXY+XG48ZGl2IHN0eWxlPVwiZm9udC1zaXplOjIwcHg7XCI+XG4gIM+E44G+44Gn44GuXG4gIDxzcGFuIHN0eWxlPVwiY29sb3I6JHtwb3NpdGl2ZX07XCI+6Z2S44GE6Z2i56mNPC9zcGFuPlxuICDiiJJcbiAgPHNwYW4gc3R5bGU9XCJjb2xvcjoke25lZ2F0aXZlfTtcIj7otaTjgYTpnaLnqY08L3NwYW4+XG4gIO+8nSBSTVNU5beuXG48L2Rpdj5cbmBcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtNSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Imh0bWxgXG48dGFibGUgc3R5bGU9XCJ3aWR0aDoxMDAlOyBmb250LXNpemU6MjRweDsgbWFyZ2luLXRvcDoxNnB4O1wiPlxuICA8dGhlYWQ+XG4gICAgPHRyPlxuICAgICAgPHRoPs+EID0gJHt0YXV9IOaXpTwvdGg+XG4gICAgICA8dGg+5o6o5a6a5YCkPC90aD5cbiAgICAgIDx0aD45NSXkv6HpoLzljLrplpM8L3RoPlxuICAgICAgPHRoPnDlgKQ8L3RoPlxuICAgIDwvdHI+XG4gIDwvdGhlYWQ+XG4gIDx0Ym9keT5cbiAgICA8dHI+XG4gICAgICA8dGQ+Uk1TVOW3ru+8muS9teeUqCDiiJIg5Y2Y54us77yI5pel77yJPC90ZD5cbiAgICAgIDx0ZCBzdHlsZT0ke2Bjb2xvcjoke1xuICAgICAgICBjdXJyZW50LmRpZmZfZXN0ID49IDAgPyBwb3NpdGl2ZSA6IG5lZ2F0aXZlXG4gICAgICB9OyBmb250LXdlaWdodDpib2xkO2B9PlxuICAgICAgICAke2ZtdChjdXJyZW50LmRpZmZfZXN0KX1cbiAgICAgIDwvdGQ+XG4gICAgICA8dGQ+JHtmbXQoY3VycmVudC5kaWZmX2xvd2VyXzk1KX0g772eICR7Zm10KGN1cnJlbnQuZGlmZl91cHBlcl85NSl9PC90ZD5cbiAgICAgIDx0ZD4ke2ZtdFAoY3VycmVudC5kaWZmX3ApfTwvdGQ+XG4gICAgPC90cj5cbiAgICA8dHI+XG4gICAgICA8dGQ+Uk1TVOavlO+8muS9teeUqCAvIOWNmOeLrDwvdGQ+XG4gICAgICA8dGQ+JHtmbXQoY3VycmVudC5yYXRpb19lc3QsIDMpfTwvdGQ+XG4gICAgICA8dGQ+XG4gICAgICAgICR7Zm10KGN1cnJlbnQucmF0aW9fbG93ZXJfOTUsIDMpfSDvvZ5cbiAgICAgICAgJHtmbXQoY3VycmVudC5yYXRpb191cHBlcl85NSwgMyl9XG4gICAgICA8L3RkPlxuICAgICAgPHRkPiR7Zm10UChjdXJyZW50LnJhdGlvX3ApfTwvdGQ+XG4gICAgPC90cj5cbiAgPC90Ym9keT5cbjwvdGFibGU+XG5gXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ3RhdScpIn1dfQ==
     </script>
     <script type="module">
     if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
