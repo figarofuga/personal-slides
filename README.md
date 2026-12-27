@@ -112,7 +112,7 @@ pixi run --as-is preview --port 4200
 
 pixi run --as-is render-site
 git add .
-git commit -m "Update sepsis-iv slides"
+git commit -m "Update TimeVaryingCox slides"
 git push
 ```
 
