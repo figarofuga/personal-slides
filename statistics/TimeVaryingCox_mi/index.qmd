@@ -352,8 +352,6 @@ dat <- survival::lung |>
 
 coxfit <- coxph(Surv(time, status) ~ age + sex + ph.ecog, data = dat)
 
-coxfit_splitted <- coxph(Surv(start, time, status) ~ age + sex + ph.ecog, data = split_data)
-
 timepoint <- base::subset(dat, select = "time", subset = status == 2) |> unlist() |> as.vector()
 
 split_data <- survSplit(
@@ -361,6 +359,8 @@ split_data <- survSplit(
   cut = timepoint, start = "start", end = "time"
 ) |> 
   dplyr::relocate(start, .before = time)
+
+coxfit_splitted <- coxph(Surv(start, time, status) ~ age + sex + ph.ecog, data = split_data)
 
 make_table <- function(df, label, nrow = 5) {
   df <- df[1:nrow,]
@@ -401,8 +401,118 @@ grid.arrange(
 
 ```
 
+## 時間依存性共変量の扱いの問題
 
-## ご静聴ありがとうございました
+![](images/time-varying_covs.drawio.svg)
+
+- 30日目と60日目のデータ(P, R)はあるが、50日目のデータがない時、50日目のデータに代入する数値は？
+  1. P
+  2. Q
+  3. R
+
+## 答え
+
+![](images/time-varying_covs_ans.drawio.svg)
+
+- 時間依存性変数は分かっている値を採用する[@therneau2026timedep]
+- 実際は黒線の経過でも、代入は赤線の値を採用する
+- [**未来の値を見てはいけない！！**]{style="color: red;font-size: 1.2em;"}
+> ...(中略) imagine filling in the missing value on the day it arose, ...
+
+
+## どうして？
+
+- 乳がんの化学療法の量の解析の実例
+  - 体調不良やWBC低下した患者では減量レジメンとなる
+  - 早期の死亡だと、化学療法の減量と扱われていた
+  - その結果として因果の逆転が起こり、減量が極めて強い死亡のRisk因子となってしまった
+- 正確には、各々の時間帯(Chemotherapy投与日)でのtstart, tstopでの投与量の割合を時間依存性変数として行うのが正しい[@therneau2026timedep]
+
+# 時間依存性Cox回帰の応用例
+
+## Immortal biasとは
+
+- 観察研究で起こるバイアス
+  - いわゆる「始点の問題」
+- ある介入をする為には、その時点で生き残っている必要がある = 介入を受けている患者はセレクションされている[@Yadav2021-qe]
+- 例: AFの観察研究のデータセットで、登録後のAblationがその後のイベント(心不全)減少と関連するかの解析をした場合
+  - Ablationを受けるためには、その前に心不全を起こしてはいけない
+- 対処法として、ランドマーク解析と[**時間依存共変量の導入**]{style="color: red;font-size: 1.2em;"}がある！
+
+## Immortal biasの模式図
+
+![](images/immortal_bias_image.drawio.svg)
+
+- 心臓移植が重症心不全患者の予後を改善するかを観察研究で解析するとして
+- 心臓移植前に死亡した患者は解析だと非移植群になってしまう
+  - 予後が悪い患者が非移植群に入ってしまい、移植の予後改善の関連が強まるbiasがかかる
+- どうすればいい？
+
+## どうすればいい？
+
+![](images/immortal_bias_dealed.drawio.svg)
+
+- 移植する前までの期間(黒)を非移植群として扱う(イベントはないので打ち切り扱い)
+- 移植後の期間(赤)のみを移植群として解析
+
+## 実例～JASA dataset
+
+```{r}
+library(survival)
+library(dplyr)
+library(tibble)
+
+jasa_processed <- survival::jasa |> 
+  dplyr::mutate(id = dplyr::row_number()) |>
+  dplyr::select(id, accept.dt, tx.date, fu.date, futime, transplant, fustat) |> 
+  dplyr::rename(death = fustat) |>
+  tibble::as_tibble()
+
+```
+
+- Stanfordの心臓移植プログラムのデータ
+  - id:     患者ID
+  - txtime: 移植した時間
+  - transplant: 移植の有無
+  - futime: follow upの時間
+  - death: アウトカム、死亡
+
+## 素直な解析
+
+::::: columns
+
+::: {.column width="50%"}
+
+```{r}
+library(survival)
+library(ggsurvfit)
+
+ggsurvfit::survfit2(Surv(futime, death) ~ transplant, data = jasa_processed) |> 
+  ggsurvfit::ggsurvfit(type = "risk") + 
+    ggsurvfit::add_pvalue(location = "annotation")
+
+```
+
+:::
+
+::: {.column width="50%"}
+```{r}
+library(survival)
+library(gtsummary)
+
+coxph(Surv(futime, death) ~ transplant, data = jasa_processed) |> 
+  gtsummary::tbl_regression(
+    exponentiate = TRUE
+  )
+  
+
+```
+
+:::
+
+::::
+
+- 明らかに移植をしない患者の方が予後が悪い
 
 ## References
 
